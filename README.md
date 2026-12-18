@@ -2,6 +2,8 @@
 
 > **Research & open geospatial benchmarking framework only.** Not an operational traffic-control, safety-engineering, or insurance-underwriting/ratemaking advisory tool.
 
+- **Live Playable 3-City AV & EV Simulator:** https://sanh2o.github.io/margagrid/
+
 **MargaGrid** (Sanskrit *mārga* = road/corridor + *Grid* = open geospatial & simulation lattice) is a reproducible, continental-scale **Open Geospatial Spine (Layer 0)**, **Empirical Mobility/Crash/Actuarial Reality Ledger (Layer 1)**, and **WIP-Capped Deterministic Simulation & Statistical Lens Suite (Layer 2/3)** built over OpenStreetMap and open public government/actuarial datasets across North America, Western Europe, India, and Singapore.
 
 ## Architecture (Strict One-Way DAG)
@@ -14,7 +16,7 @@
    - Vectorized GEOS C++ `STRtree` point-to-edge & traffic-signal snapping (`snapping.py`) attaches crash points and count stations directly to Layer-0 `edge_id` and `controls.parquet` nodes with sub-meter to few-meter median snap accuracy.
    - Quantifies the **Empirical Data-Scarcity Tax** (Constitution Art. 3): comparing road-km proxy rankings against measured traffic volume exposure (UK DfT AADF in London, NYC DOT Automated Counts in NYC) reveals a **90–100% Top-10 false-positive tax** when exposure denominators are missing.
 3. **Layer 2/3 — Canonical Metro Packs & WIP-Capped Intelligence Lenses (`metro_packs.py`, `lenses/`):**
-   - **Lens #1 (`urban_av_sim_v2`):** Deterministic BPR + V2I signal delay + nonlinear $p^2$ AV platooning + curb-bay + induced-demand counterfactual solver calibrated on canonical Metro Packs (explicitly separating `MEASURED` Layer-0/1 geometry from `ASSUMED` policy levers).
+   - **Lens #1 (`urban_av_sim_v2` + [Live Playable Simulator](https://sanh2o.github.io/margagrid/)):** 168-scenario deterministic BPR + V2I/AIM signal + CACC close-platooning + curb-bay + dynamic pooling + 2-tier EV lifecycle TCO solver across **New York City**, **Greater London**, and **Singapore**, modeling a **90% practical full-AV ceiling** (10% residual human/2W friction), dynamic-priced continuous fleet movement (`14.5–17.5 h/day`), median person-km expansion, and 850k-km/$28k long-life EV same-dollar extraction (`3.9×–4.3×/$`).
    - **Lens #2 (`actuarial_gap_lab`):** Strictly public-data (Constitution Art. 9) Hauer power-law SPF Poisson ridge-IRLS GLM + 5-fold CV + 90% split-conformal prediction intervals + adjacent H3-r8 cross-border permutation audit + UK DfT `RAS4001` GBP crash valuation + OpenML `freMTPL2` (CC0, 678k policies) frequency × severity benchmark + US BLS/FRED & UK ONS motor insurance inflation ledger.
 4. **Gate G5 — Multimodal & Freight Expansion (`multimodal_compiler.py`, `freight_ingest.py`, `g5_pipeline.py`):**
    - Single-pass C++ `KeyFilter` extraction of rail, freight yards, ports, ferry terminals, airports, and logistics hubs onto canonical `h3_r8` keys (`SPINE_CONTRACT.md` v1.1).
@@ -42,6 +44,7 @@ All raw data is fetched directly from official upstream open portals at runtime 
 - **Map Data:** © OpenStreetMap contributors, available under the Open Database License (ODbL 1.0).
 - **United States:** NHTSA FARS & CRSS (Public Domain), NYC Open Data (NYPD Motor Vehicle Collisions & NYC DOT Automated Traffic Volume Counts `7ym2-wayt`), DataSF (SFPD/SFMTA), City of Chicago Data Portal (CDOT/CPD), US Bureau of Labor Statistics & FRED (Public Domain).
 - **United Kingdom:** UK Department for Transport STATS19, AADF Road Traffic Counts, and `RAS4001` Value of Prevention; UK Office for National Statistics MM23 (`L7JE`) — Open Government Licence v3.0.
+- **Singapore:** Land Transport Authority (LTA) public transport & vehicle fleet statistical baselines (Singapore Open Data Licence).
 - **Canada:** City of Toronto Open Data (Toronto Police Service KSI) — Open Government Licence – Toronto.
 - **Europe:** Open Data BCN (Guàrdia Urbana Barcelona, CC-BY 4.0); France ONISR BAAC / `data.gouv.fr` (Licence Ouverte v2.0); Germany Statistische Ämter Unfallatlas (Datenlizenz Deutschland – Namensnennung 2.0); OpenML `freMTPL2freq` (ID 41214) & `freMTPL2sev` (ID 41215) (CC0 Public Domain).
 - **Multimodal & Global Freight:** US Bureau of Transportation Statistics Border Crossing Data & Freight TSI (Public Domain); World Bank Open Data WDI (`IS.SHP.GOOD.TU`, `IS.RRS.GOOD.MT.K6`, `IS.AIR.GOOD.MT.K1`, CC-BY 4.0).

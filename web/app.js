@@ -5,6 +5,12 @@
     overview: null,
     selectedSpine: null,
     selectedReality: null,
+    avSim: {
+      metro: "new_york",
+      regime: "new_av_rules_close_platoon",
+      evTech: "long_life_cheap_ev_av",
+      results: null,
+    },
   };
 
   function esc(val) {
@@ -42,6 +48,9 @@
     if (!matched) tabName = "overview";
     tabs.forEach((b) => b.classList.toggle("active", b.dataset.tab === tabName));
     panels.forEach((p) => p.classList.toggle("active", p.id === `tab-${tabName}`));
+    if (window.MargaGridSimulator) {
+      window.MargaGridSimulator.setVisible(tabName === "simulator");
+    }
   }
 
   function scoreBadge(val) {
@@ -862,83 +871,11 @@
       }
 
       if (l.lens_id === "urban_av_sim_v2") {
-        const ms = res.metro_summaries || [];
-        const corrByCity = res.top_corridor_impacts || {};
-        return `
-          <article class="card" style="margin-top:16px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-              <div>
-                <span class="pill pill-sage">Active Lens ${esc(res.wip_slot || "1/2")}</span>
-                <span class="pill pill-teal">MEASURED Layer-0/1 Baseline</span>
-                <span class="pill pill-amber">ASSUMED Policy Levers</span>
-              </div>
-              <span class="mono muted">${fmtNum(res.scenario_count)} deterministic scenarios</span>
-            </div>
-            <h3 style="margin-top:8px;">${esc(res.title)}</h3>
-            <p class="muted">${esc(res.disclaimer || "")}</p>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Metro Pack</th>
-                    <th>Corridors (km)</th>
-                    <th>Exposure</th>
-                    <th>Snapped Crashes</th>
-                    <th>Baseline Peak Speed</th>
-                    <th>50% AV + Curb Speed (Gain)</th>
-                    <th>50% Conflict Δ (ASSUMED)</th>
-                    <th>100% Platooned + Curb Speed</th>
-                    <th>Induced VKT Rebound</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${ms.map((m) => {
-                    const s50 = m.scen_50pct_balanced_curb || {};
-                    const s100 = m.scen_100pct_platooned_curb || {};
-                    return `
-                      <tr>
-                        <td class="mono"><strong>${esc(m.metro_id)}</strong></td>
-                        <td class="mono">${fmtNum(m.corridor_count)} (${fmtNum(m.corridor_total_km)} km)</td>
-                        <td><span class="pill ${m.exposure_truth === "MEASURED" ? "pill-teal" : "pill-amber"}">${esc(m.exposure_truth)}</span></td>
-                        <td class="mono">${fmtNum(m.baseline_snapped_crashes)} (${m.signal_crash_share_pct}% @ signal)</td>
-                        <td class="mono">${m.baseline_peak_speed_kph} km/h</td>
-                        <td class="mono"><strong>${s50.scenario_speed_kph ?? "—"} km/h</strong> (+${s50.speed_gain_pct ?? 0}%)</td>
-                        <td class="mono">${s50.anchored_conflict_delta_pct ?? "—"}%</td>
-                        <td class="mono"><strong>${s100.scenario_speed_kph ?? "—"} km/h</strong> (+${s100.speed_gain_pct ?? 0}%)</td>
-                        <td class="mono">+${s100.induced_vkt_rebound_pct ?? 0}%</td>
-                      </tr>
-                    `;
-                  }).join("")}
-                </tbody>
-              </table>
-            </div>
-            <h4 style="margin-top:14px;">Top Crash Corridors — Baseline vs. 50% Balanced AV + Dedicated Curb Bays</h4>
-            <div class="split-2">
-              ${Object.entries(corrByCity).map(([city, rows]) => `
-                <div>
-                  <h4 style="margin:6px 0;">${esc(city)}</h4>
-                  <div class="table-wrap">
-                    <table>
-                      <thead><tr><th>Corridor</th><th>Class</th><th>Crashes</th><th>Base km/h</th><th>50% AV+Curb</th><th>Conflict Cut</th></tr></thead>
-                      <tbody>
-                        ${rows.slice(0, 6).map((c) => `
-                          <tr>
-                            <td>${esc(c.corridor_name)}</td>
-                            <td class="mono">${esc(c.primary_class)}</td>
-                            <td class="mono">${fmtNum(c.snapped_crashes)}</td>
-                            <td class="mono">${c.baseline_peak_speed_kph}</td>
-                            <td class="mono"><strong>${c.flagship_50pct_av_curb_speed_kph}</strong></td>
-                            <td class="mono">-${c.flagship_conflict_cut_pct_assumed}%</td>
-                          </tr>
-                        `).join("")}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              `).join("")}
-            </div>
-          </article>
-        `;
+        state.avSim.results = res;
+        if (window.MargaGridSimulator) {
+          window.MargaGridSimulator.mount(res);
+        }
+        return renderUrbanAvSimCard(res);
       }
 
       if (l.lens_id === "actuarial_gap_lab") {
@@ -1117,6 +1054,351 @@
     });
 
     box.innerHTML = htmlParts.join("");
+    bindAvSimControls();
+  }
+
+  function renderMultiLineSvg(seriesList, xValues, yLabel, maxYOverride) {
+    const w = 540;
+    const h = 210;
+    const padL = 46;
+    const padR = 16;
+    const padT = 16;
+    const padB = 30;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+    const allY = seriesList.flatMap((s) => s.values);
+    const maxY = maxYOverride || Math.max(1.2, ...allY) * 1.08;
+    const xPos = (xv) => padL + (xv / 100.0) * plotW;
+    const yPos = (yv) => padT + plotH - (Math.min(maxY, Math.max(0, yv)) / maxY) * plotH;
+
+    const gridLines = [0.25, 0.5, 0.75, 1.0].map((frac) => {
+      const yv = maxY * frac;
+      const y = yPos(yv);
+      return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="#D3CEC2" stroke-dasharray="3 3"/><text x="${padL - 6}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="10" font-family="ui-monospace, monospace" fill="#4C5760">${yv.toFixed(1)}</text>`;
+    }).join("");
+
+    const x90 = xPos(90);
+    const pracLine = `<line x1="${x90.toFixed(1)}" y1="${padT}" x2="${x90.toFixed(1)}" y2="${padT + plotH}" stroke="#C0553A" stroke-width="1.5" stroke-dasharray="4 3"/><text x="${(x90 - 4).toFixed(1)}" y="${padT + 10}" text-anchor="end" font-size="9.5" font-family="ui-monospace, monospace" fill="#C0553A">90% Practical Cap</text>`;
+
+    const xTicks = xValues.map((xv) => {
+      const x = xPos(xv);
+      return `<text x="${x.toFixed(1)}" y="${h - 8}" text-anchor="middle" font-size="10" font-family="ui-monospace, monospace" fill="#4C5760">${xv}%</text>`;
+    }).join("");
+
+    const lines = seriesList.map((s) => {
+      const pts = s.values.map((yv, i) => `${xPos(xValues[i]).toFixed(1)},${yPos(yv).toFixed(1)}`).join(" ");
+      const dots = s.values.map((yv, i) => `<circle cx="${xPos(xValues[i]).toFixed(1)}" cy="${yPos(yv).toFixed(1)}" r="3.2" fill="${s.color}"><title>${esc(s.label)} @ ${xValues[i]}%: ${yv}</title></circle>`).join("");
+      return `<polyline fill="none" stroke="${s.color}" stroke-width="${s.bold ? "2.8" : "2"}" points="${pts}"/>${dots}`;
+    }).join("");
+
+    return `
+      <svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="${esc(yLabel)}">
+        <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#B8B2A4"/>
+        <line x1="${padL}" y1="${padT + plotH}" x2="${w - padR}" y2="${padT + plotH}" stroke="#B8B2A4"/>
+        ${gridLines}
+        ${pracLine}
+        ${xTicks}
+        ${lines}
+      </svg>
+    `;
+  }
+
+  function renderUrbanAvSimExplorer(res) {
+    const selMetro = state.avSim.metro;
+    const selRegime = state.avSim.regime;
+    const selEv = state.avSim.evTech;
+    const scenarios = res.scenarios || [];
+    const regimes = res.regimes || [];
+    const evProfiles = res.ev_tech_profiles || [];
+    const mixMap = (res.vehicle_mix_comparisons || {})[selMetro] || {};
+    const tcoRows = (res.tco_breakdowns || {})[selMetro] || [];
+
+    const xVals = [0, 20, 40, 60, 75, 90, 100];
+    const regimeColors = {
+      legacy_rules_solo_av: "#6C767E",
+      adaptive_v2i_curb_pricing: "#B58129",
+      new_av_rules_close_platoon: "#1A6B6D",
+      max_capacity_shared_av_transit: "#4B7957",
+    };
+
+    const capSeries = regimes.map((r) => {
+      const vals = xVals.map((xp) => {
+        const hit = scenarios.find(
+          (s) => s.metro_id === selMetro && s.traffic_regime === r.id && s.ev_tech_profile === selEv && s.av_penetration_pct === xp
+        );
+        return hit ? hit.person_capacity_multiplier : 1.0;
+      });
+      return { label: r.short_label, color: regimeColors[r.id] || "#445B7E", values: vals, bold: r.id === selRegime };
+    });
+
+    const costSeries = evProfiles.map((ep, idx) => {
+      const vals = xVals.map((xp) => {
+        const hit = scenarios.find(
+          (s) => s.metro_id === selMetro && s.traffic_regime === selRegime && s.ev_tech_profile === ep.id && s.av_penetration_pct === xp
+        );
+        return hit ? hit.scenario_cost_per_pax_km_usd : 0.0;
+      });
+      return { label: ep.short_label, color: idx === 0 ? "#C0553A" : "#1A6B6D", values: vals, bold: ep.id === selEv };
+    });
+
+    const stepRows = scenarios.filter(
+      (s) => s.metro_id === selMetro && s.traffic_regime === selRegime && s.ev_tech_profile === selEv
+    );
+    const activeRegimeObj = regimes.find((r) => r.id === selRegime) || {};
+
+    return `
+      <div class="control-bar">
+        <div class="control-group">
+          <label for="av-metro-sel">City</label>
+          <select id="av-metro-sel">
+            ${(res.metro_summaries || []).map((m) => `<option value="${esc(m.metro_id)}" ${m.metro_id === selMetro ? "selected" : ""}>${esc(m.city_name)} (${esc(m.region_label)})</option>`).join("")}
+          </select>
+        </div>
+        <div class="control-group">
+          <label for="av-regime-sel">Traffic &amp; Rule Regime</label>
+          <select id="av-regime-sel">
+            ${regimes.map((r) => `<option value="${esc(r.id)}" ${r.id === selRegime ? "selected" : ""}>${esc(r.short_label)}</option>`).join("")}
+          </select>
+        </div>
+        <div class="control-group">
+          <label for="av-ev-sel">EV Lifecycle Tier</label>
+          <select id="av-ev-sel">
+            ${evProfiles.map((ep) => `<option value="${esc(ep.id)}" ${ep.id === selEv ? "selected" : ""}>${esc(ep.short_label)} (${fmtNum(ep.life_km)} km)</option>`).join("")}
+          </select>
+        </div>
+        <div class="muted" style="flex:1;min-width:240px;">${esc(activeRegimeObj.description || "")}</div>
+      </div>
+
+      <div class="split-2">
+        <div class="chart-box">
+          <h4>Person-Throughput Capacity Multiplier vs. AV Penetration (0% → 100%)</h4>
+          ${renderMultiLineSvg(capSeries, xVals, "Person Capacity Multiplier")}
+          <div class="legend-row">
+            ${capSeries.map((s) => `<span><i class="legend-dot" style="background:${s.color}"></i>${esc(s.label)}</span>`).join("")}
+          </div>
+        </div>
+        <div class="chart-box">
+          <h4>Passenger Cost per Person-km ($ USD/pax-km) — Current vs. Long-Life EV</h4>
+          ${renderMultiLineSvg(costSeries, xVals, "Cost per Person-km USD")}
+          <div class="legend-row">
+            ${costSeries.map((s) => `<span><i class="legend-dot" style="background:${s.color}"></i>${esc(s.label)}</span>`).join("")}
+          </div>
+        </div>
+      </div>
+
+      <h4 style="margin-top:14px;">Progressive Penetration Sweep — ${esc(mixMap.city_name || selMetro)} · ${esc(activeRegimeObj.short_label || selRegime)}</h4>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>AV %</th>
+              <th>Avg PCE</th>
+              <th>Avg Occ (Pax)</th>
+              <th>Road PCU Gain</th>
+              <th>Person Cap ×</th>
+              <th>Veh Needed Δ</th>
+              <th>Peak Speed</th>
+              <th>Active h/day</th>
+              <th>Median Pax-km Δ</th>
+              <th>$/Veh-km</th>
+              <th>$/Pax-km</th>
+              <th>Same-$ Pax-km ×</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${stepRows.map((r) => `
+              <tr class="${r.is_practical_full_av ? "row-highlight" : ""}">
+                <td class="mono"><strong>${r.av_penetration_pct}%</strong>${r.is_practical_full_av ? ' <span class="pill pill-teal">Practical</span>' : r.is_theoretical_ceiling ? ' <span class="pill pill-amber">Ideal</span>' : ""}</td>
+                <td class="mono">${r.avg_pce_per_veh}</td>
+                <td class="mono">${r.avg_occupancy_passenger_veh}</td>
+                <td class="mono">${r.road_pcu_capacity_gain_pct >= 0 ? "+" : ""}${r.road_pcu_capacity_gain_pct}%</td>
+                <td class="mono"><strong>${r.person_capacity_multiplier}×</strong></td>
+                <td class="mono">${r.vehicles_needed_delta_pct >= 0 ? "+" : ""}${r.vehicles_needed_delta_pct}%</td>
+                <td class="mono">${r.scenario_speed_kph} km/h</td>
+                <td class="mono">${r.fleet_active_hours_per_day} h</td>
+                <td class="mono"><strong>${r.median_person_km_gain_pct >= 0 ? "+" : ""}${r.median_person_km_gain_pct}%</strong></td>
+                <td class="mono">$${r.scenario_cost_per_veh_km_usd}</td>
+                <td class="mono"><strong>$${r.scenario_cost_per_pax_km_usd}</strong></td>
+                <td class="mono"><strong>${r.same_dollar_person_km_multiplier}×</strong></td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="split-2" style="margin-top:14px;">
+        <div>
+          <h4>Vehicle Mix &amp; Occupancy Shift — ${esc(mixMap.city_name || selMetro)} (0% → 90% New Rules)</h4>
+          <p class="muted" style="margin:0 0 6px;">Mix provenance: <span class="pill pill-teal">${esc(mixMap.vehicle_mix_truth || "")}</span> · Avg PCE ${mixMap.baseline_avg_pce} → ${mixMap.av90_avg_pce} · Avg Pax Occ ${mixMap.baseline_avg_occ_pax} → <strong>${mixMap.av90_avg_occ_pax}</strong></p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Vehicle Class</th><th>0% Share</th><th>90% Share</th><th>PCE</th><th>Seats</th><th>0% Occ</th><th>90% Occ</th></tr></thead>
+              <tbody>
+                ${(mixMap.classes || []).map((c) => `
+                  <tr>
+                    <td>${esc(c.label)}</td>
+                    <td class="mono">${c.baseline_share_pct}%</td>
+                    <td class="mono"><strong>${c.av90_share_pct}%</strong></td>
+                    <td class="mono">${c.pce}</td>
+                    <td class="mono">${c.seat_capacity}</td>
+                    <td class="mono">${c.baseline_occ}</td>
+                    <td class="mono"><strong>${c.av90_occ}</strong></td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <h4>EV Lifecycle TCO Breakdown — ${esc(mixMap.city_name || selMetro)} ($/veh-km &amp; $/pax-km)</h4>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Fleet Tier</th><th>CapEx+Fin</th><th>Energy</th><th>Maint</th><th>Ins</th><th>Ops/Park</th><th>Total $/km</th><th>$/pax-km (/$100)</th></tr></thead>
+              <tbody>
+                ${tcoRows.map((t) => `
+                  <tr>
+                    <td><strong>${esc(t.label)}</strong></td>
+                    <td class="mono">$${(t.capex_dep_usd_km + t.finance_usd_km).toFixed(3)}</td>
+                    <td class="mono">$${t.energy_usd_km.toFixed(3)}</td>
+                    <td class="mono">$${t.maint_usd_km.toFixed(3)}</td>
+                    <td class="mono">$${t.insurance_usd_km.toFixed(3)}</td>
+                    <td class="mono">$${(t.parking_tolls_usd_km + t.labor_ops_usd_km).toFixed(3)}</td>
+                    <td class="mono"><strong>$${t.total_veh_km_usd.toFixed(3)}</strong></td>
+                    <td class="mono"><strong>$${t.blended_fleet_cost_per_pax_km_usd.toFixed(3)}</strong> (${fmtNum(t.pax_km_per_100_usd)} km)</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderUrbanAvSimCard(res) {
+    const ms = res.metro_summaries || [];
+    const corrByCity = res.top_corridor_impacts || {};
+    return `
+      <article class="card" style="margin-top:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div>
+            <span class="pill pill-sage">Active Lens ${esc(res.wip_slot || "1/2")}</span>
+            <span class="pill pill-teal">MEASURED Layer-0/1 Baseline</span>
+            <span class="pill pill-amber">ASSUMED 90% Practical AV + EV TCO</span>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <span class="mono muted">${fmtNum(res.scenario_count)} deterministic scenarios · Practical Full-AV Cap = ${esc(res.practical_full_av_penetration_pct || 90)}%</span>
+            <button id="launch-sim-btn" class="btn" type="button">&#9654; Launch Playable Simulator</button>
+          </div>
+        </div>
+        <h3 style="margin-top:8px;">${esc(res.title)}</h3>
+        <p class="muted">${esc(res.disclaimer || "")}</p>
+
+        <h4>3-City Comparison: Current Baseline (0%) vs. Practical Full-AV (90% New Rules + Long-Life EV) vs. Theoretical (100%)</h4>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>City (Region)</th>
+                <th>Corridors &amp; Mix Truth</th>
+                <th>0% Base Speed · Cost/pax-km</th>
+                <th>90% Legacy Solo AV (Pax Cap ×)</th>
+                <th>90% New Rules + Long EV: Pax Cap ×</th>
+                <th>Veh Needed Δ</th>
+                <th>Fleet Active h/day</th>
+                <th>Median Pax-km Δ</th>
+                <th>$/Pax-km · Same-$ ×</th>
+                <th>100% Ideal Cap × (10% Friction Gap)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${ms.map((m) => {
+                const s0 = m.scen_0_baseline || {};
+                const s90L = m.scen_90_legacy_solo_current_ev || {};
+                const s90 = m.scen_90_new_rules_long_life_ev || {};
+                const s100 = m.scen_100_new_rules_long_life_ev || {};
+                return `
+                  <tr>
+                    <td><strong>${esc(m.city_name || m.metro_id)}</strong><div class="muted mono">${esc(m.region_label)}</div></td>
+                    <td class="mono">${fmtNum(m.corridor_count)} (${fmtNum(m.corridor_total_km)} km)<br><span class="pill ${m.exposure_truth === "MEASURED" ? "pill-teal" : "pill-amber"}">${esc(m.vehicle_mix_truth)}</span></td>
+                    <td class="mono">${m.baseline_peak_speed_kph} km/h<br>$${s0.baseline_cost_per_pax_km_usd ?? "—"}/pax-km (${fmtNum(s0.baseline_pax_km_per_100_usd)}/$100)</td>
+                    <td class="mono">${s90L.person_capacity_multiplier ?? "—"}×<br>(${s90L.vehicles_needed_delta_pct >= 0 ? "+" : ""}${s90L.vehicles_needed_delta_pct ?? 0}% veh)</td>
+                    <td class="mono"><strong>${s90.person_capacity_multiplier ?? "—"}×</strong><br>(${s90.scenario_peak_pax_km_cap_m ?? "—"}M vs ${m.baseline_peak_pax_km_cap_m}M)</td>
+                    <td class="mono"><strong>${s90.vehicles_needed_delta_pct ?? "—"}%</strong></td>
+                    <td class="mono">${s90.fleet_active_hours_per_day ?? "—"} h/d<br>(${s90.private_cars_replaced_per_av ?? "—"}× cars/AV)</td>
+                    <td class="mono"><strong>+${s90.median_person_km_gain_pct ?? "—"}%</strong><br>(${s0.baseline_median_daily_pax_km ?? "—"} → ${s90.scenario_median_daily_pax_km ?? "—"} km)</td>
+                    <td class="mono"><strong>$${s90.scenario_cost_per_pax_km_usd ?? "—"}</strong><br><strong>${s90.same_dollar_person_km_multiplier ?? "—"}×/$</strong> (${s90.same_dollar_physically_absorbable_multiplier ?? "—"}× abs.)</td>
+                    <td class="mono">${s100.person_capacity_multiplier ?? "—"}×<br><span class="muted">-${m.human_friction_cap_gap_90_vs_100_pct ?? "—"}% at 90%</span></td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+
+        <div id="av-sim-explorer">${renderUrbanAvSimExplorer(res)}</div>
+
+        <h4 style="margin-top:16px;">Top Corridors — Baseline vs. 60% Adaptive V2I vs. 90% Practical New Rules</h4>
+        <div class="split-2">
+          ${Object.entries(corrByCity).map(([city, rows]) => `
+            <div>
+              <h4 style="margin:6px 0;">${esc(city)}</h4>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Corridor</th><th>Class</th><th>Lanes</th><th>Base km/h</th><th>60% Adapt</th><th>90% New Rules</th><th>90% Pax Cap ×</th></tr></thead>
+                  <tbody>
+                    ${rows.slice(0, 6).map((c) => `
+                      <tr>
+                        <td>${esc(c.corridor_name)}</td>
+                        <td class="mono">${esc(c.primary_class)}</td>
+                        <td class="mono">${c.avg_lanes}</td>
+                        <td class="mono">${c.baseline_peak_speed_kph}</td>
+                        <td class="mono">${c.scen_60pct_adaptive_speed_kph}</td>
+                        <td class="mono"><strong>${c.scen_90pct_new_rules_speed_kph}</strong></td>
+                        <td class="mono"><strong>${c.scen_90pct_pax_capacity_mult}×</strong></td>
+                      </tr>
+                    `).join("")}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      </article>
+    `;
+  }
+
+  function bindAvSimControls() {
+    const res = state.avSim.results;
+    const explorer = document.getElementById("av-sim-explorer");
+    if (!res || !explorer) return;
+    const metroSel = document.getElementById("av-metro-sel");
+    const regimeSel = document.getElementById("av-regime-sel");
+    const evSel = document.getElementById("av-ev-sel");
+    const rerender = () => {
+      if (metroSel) state.avSim.metro = metroSel.value;
+      if (regimeSel) state.avSim.regime = regimeSel.value;
+      if (evSel) state.avSim.evTech = evSel.value;
+      explorer.innerHTML = renderUrbanAvSimExplorer(res);
+      bindAvSimControls();
+    };
+    if (metroSel) metroSel.addEventListener("change", rerender);
+    if (regimeSel) regimeSel.addEventListener("change", rerender);
+    if (evSel) evSel.addEventListener("change", rerender);
+    const launchBtn = document.getElementById("launch-sim-btn");
+    if (launchBtn) {
+      launchBtn.addEventListener("click", () => {
+        if (window.MargaGridSimulator) {
+          window.MargaGridSimulator.setConfig({
+            metro: state.avSim.metro,
+            regime: state.avSim.regime,
+            evTech: state.avSim.evTech,
+          });
+        }
+        history.replaceState(null, "", "#simulator");
+        activateTab("simulator");
+      });
+    }
   }
 
   async function refresh(force) {

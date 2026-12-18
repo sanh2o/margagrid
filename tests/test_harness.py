@@ -205,12 +205,32 @@ def test_live_compiled_spines_and_crashes() -> None:
     assert len(bench["data_scarcity_tax"]["exposure_rank_distortion"]) >= 2
     assert set(bench["municipal_hotspots"]) >= {"san_francisco", "new_york", "chicago", "toronto", "barcelona", "paris", "berlin"}
 
-    # Gate G3 Metro Packs (<= 3 active regions) & WIP-capped Intelligence Lenses (<= 2)
-    for metro_id in ("greater_london", "new_york", "san_francisco"):
+    # Gate G3 Metro Packs (<= 3 active regions: NA/Europe/Singapore) & WIP-capped Intelligence Lenses (<= 2)
+    for metro_id in ("greater_london", "new_york", "singapore"):
         mp = silo / "metros" / metro_id
         assert (mp / "cells_h3.parquet").exists()
         assert (mp / "corridors.parquet").exists()
         assert (mp / "manifest.json").exists()
+    active_metros = sorted(p.parent.name for p in (silo / "metros").glob("*/manifest.json"))
+    assert active_metros == ["greater_london", "new_york", "singapore"]
     assert (silo / "lenses" / "urban_av_sim_v2" / "scenarios.parquet").exists()
     assert (silo / "lenses" / "actuarial_gap_lab" / "residuals.parquet").exists()
+
+    av_results = json.loads((silo / "lenses" / "urban_av_sim_v2" / "results.json").read_text(encoding="utf-8"))
+    assert av_results["scenario_count"] == 168
+    assert av_results["metros_evaluated"] == ["new_york", "greater_london", "singapore"]
+    assert av_results["practical_full_av_penetration_pct"] == 90
+    for ms in av_results["metro_summaries"]:
+        s90_leg = ms["scen_90_legacy_solo_current_ev"]
+        s90_curr = ms["scen_90_new_rules_current_ev"]
+        s90_long = ms["scen_90_new_rules_long_life_ev"]
+        s100_long = ms["scen_100_new_rules_long_life_ev"]
+        assert s90_long["person_capacity_multiplier"] < s100_long["person_capacity_multiplier"]
+        assert s90_long["person_capacity_multiplier"] > s90_leg["person_capacity_multiplier"]
+        assert s90_long["vehicles_needed_for_baseline_demand_ratio"] < 0.70
+        assert s90_long["scenario_cost_per_pax_km_usd"] < s90_curr["scenario_cost_per_pax_km_usd"]
+        assert s90_long["scenario_cost_per_pax_km_usd"] < s90_long["baseline_cost_per_pax_km_usd"]
+        assert s90_long["same_dollar_person_km_multiplier"] > 2.5
+        assert s90_long["median_person_km_gain_pct"] > 25.0
+        assert s90_long["fleet_active_hours_per_day"] >= 14.0
     con.close()

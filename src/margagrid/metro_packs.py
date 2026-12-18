@@ -16,6 +16,7 @@ from __future__ import annotations
 import datetime
 import json
 from pathlib import Path
+import shutil
 from typing import Any
 
 import duckdb
@@ -54,7 +55,19 @@ METRO_CONFIGS: dict[str, dict[str, Any]] = {
         "territory_label": "San Francisco Core",
         "default_speed_kph": 40.0,
     },
+    "singapore": {
+        "title": "Singapore — High-Lane-Coverage City-State & ERP Metro Pack",
+        "country": "SG",
+        "geography": "Asia-Pacific",
+        "crash_globs": [],
+        "exposure_parquet": None,
+        "exposure_kind": "none",
+        "territory_label": "Singapore (City-State)",
+        "default_speed_kph": 50.0,
+    },
 }
+
+ACTIVE_G3_METROS: tuple[str, ...] = ("greater_london", "new_york", "singapore")
 
 
 def build_metro_pack(
@@ -173,13 +186,14 @@ def build_metro_pack(
             )
             """
         else:
-            exp_cte = """
+            terr_sql = cfg["territory_label"].replace("'", "''")
+            exp_cte = f"""
             cell_exp AS (
                 SELECT CAST(NULL AS VARCHAR) AS h3_r8,
                        CAST(NULL AS DOUBLE) AS measured_exposure_value,
                        CAST(NULL AS DOUBLE) AS measured_aadt,
                        0 AS count_points,
-                       'San Francisco' AS territory_name,
+                       '{terr_sql}' AS territory_name,
                        'road_km_proxy' AS exposure_unit,
                        'ESTIMATED_PROXY' AS exposure_truth
                 WHERE FALSE
@@ -453,5 +467,12 @@ def build_metro_pack(
 
 
 def build_all_g3_metro_packs(silo_dir: Path | None = None) -> list[dict[str, Any]]:
-    """Build all 3 Gate G3 Metro Packs (<= MAX_ACTIVE_REGIONS = 3)."""
-    return [build_metro_pack(mid, silo_dir=silo_dir) for mid in ("greater_london", "new_york", "san_francisco")]
+    """Build the 3 active Gate G3 Metro Packs (<= MAX_ACTIVE_REGIONS = 3)."""
+    if silo_dir is None:
+        silo_dir = load_policy().local_silo_dir
+    metros_root = silo_dir / "metros"
+    if metros_root.exists():
+        for child in metros_root.iterdir():
+            if child.is_dir() and child.name not in ACTIVE_G3_METROS:
+                shutil.rmtree(child)
+    return [build_metro_pack(mid, silo_dir=silo_dir) for mid in ACTIVE_G3_METROS]

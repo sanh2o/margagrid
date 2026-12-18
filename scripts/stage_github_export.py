@@ -67,6 +67,8 @@ PUBLIC_README = """# MargaGrid
 
 > **Research & open geospatial benchmarking framework only.** Not an operational traffic-control, safety-engineering, or insurance-underwriting/ratemaking advisory tool.
 
+- **Live Playable 3-City AV & EV Simulator:** https://sanh2o.github.io/margagrid/
+
 **MargaGrid** (Sanskrit *mārga* = road/corridor + *Grid* = open geospatial & simulation lattice) is a reproducible, continental-scale **Open Geospatial Spine (Layer 0)**, **Empirical Mobility/Crash/Actuarial Reality Ledger (Layer 1)**, and **WIP-Capped Deterministic Simulation & Statistical Lens Suite (Layer 2/3)** built over OpenStreetMap and open public government/actuarial datasets across North America, Western Europe, India, and Singapore.
 
 ## Architecture (Strict One-Way DAG)
@@ -79,7 +81,7 @@ PUBLIC_README = """# MargaGrid
    - Vectorized GEOS C++ `STRtree` point-to-edge & traffic-signal snapping (`snapping.py`) attaches crash points and count stations directly to Layer-0 `edge_id` and `controls.parquet` nodes with sub-meter to few-meter median snap accuracy.
    - Quantifies the **Empirical Data-Scarcity Tax** (Constitution Art. 3): comparing road-km proxy rankings against measured traffic volume exposure (UK DfT AADF in London, NYC DOT Automated Counts in NYC) reveals a **90–100% Top-10 false-positive tax** when exposure denominators are missing.
 3. **Layer 2/3 — Canonical Metro Packs & WIP-Capped Intelligence Lenses (`metro_packs.py`, `lenses/`):**
-   - **Lens #1 (`urban_av_sim_v2`):** Deterministic BPR + V2I signal delay + nonlinear $p^2$ AV platooning + curb-bay + induced-demand counterfactual solver calibrated on canonical Metro Packs (explicitly separating `MEASURED` Layer-0/1 geometry from `ASSUMED` policy levers).
+   - **Lens #1 (`urban_av_sim_v2` + [Live Playable Simulator](https://sanh2o.github.io/margagrid/)):** 168-scenario deterministic BPR + V2I/AIM signal + CACC close-platooning + curb-bay + dynamic pooling + 2-tier EV lifecycle TCO solver across **New York City**, **Greater London**, and **Singapore**, modeling a **90% practical full-AV ceiling** (10% residual human/2W friction), dynamic-priced continuous fleet movement (`14.5–17.5 h/day`), median person-km expansion, and 850k-km/$28k long-life EV same-dollar extraction (`3.9×–4.3×/$`).
    - **Lens #2 (`actuarial_gap_lab`):** Strictly public-data (Constitution Art. 9) Hauer power-law SPF Poisson ridge-IRLS GLM + 5-fold CV + 90% split-conformal prediction intervals + adjacent H3-r8 cross-border permutation audit + UK DfT `RAS4001` GBP crash valuation + OpenML `freMTPL2` (CC0, 678k policies) frequency × severity benchmark + US BLS/FRED & UK ONS motor insurance inflation ledger.
 4. **Gate G5 — Multimodal & Freight Expansion (`multimodal_compiler.py`, `freight_ingest.py`, `g5_pipeline.py`):**
    - Single-pass C++ `KeyFilter` extraction of rail, freight yards, ports, ferry terminals, airports, and logistics hubs onto canonical `h3_r8` keys (`SPINE_CONTRACT.md` v1.1).
@@ -107,6 +109,7 @@ All raw data is fetched directly from official upstream open portals at runtime 
 - **Map Data:** © OpenStreetMap contributors, available under the Open Database License (ODbL 1.0).
 - **United States:** NHTSA FARS & CRSS (Public Domain), NYC Open Data (NYPD Motor Vehicle Collisions & NYC DOT Automated Traffic Volume Counts `7ym2-wayt`), DataSF (SFPD/SFMTA), City of Chicago Data Portal (CDOT/CPD), US Bureau of Labor Statistics & FRED (Public Domain).
 - **United Kingdom:** UK Department for Transport STATS19, AADF Road Traffic Counts, and `RAS4001` Value of Prevention; UK Office for National Statistics MM23 (`L7JE`) — Open Government Licence v3.0.
+- **Singapore:** Land Transport Authority (LTA) public transport & vehicle fleet statistical baselines (Singapore Open Data Licence).
 - **Canada:** City of Toronto Open Data (Toronto Police Service KSI) — Open Government Licence – Toronto.
 - **Europe:** Open Data BCN (Guàrdia Urbana Barcelona, CC-BY 4.0); France ONISR BAAC / `data.gouv.fr` (Licence Ouverte v2.0); Germany Statistische Ämter Unfallatlas (Datenlizenz Deutschland – Namensnennung 2.0); OpenML `freMTPL2freq` (ID 41214) & `freMTPL2sev` (ID 41215) (CC0 Public Domain).
 - **Multimodal & Global Freight:** US Bureau of Transportation Statistics Border Crossing Data & Freight TSI (Public Domain); World Bank Open Data WDI (`IS.SHP.GOOD.TU`, `IS.RRS.GOOD.MT.K6`, `IS.AIR.GOOD.MT.K1`, CC-BY 4.0).
@@ -114,6 +117,138 @@ All raw data is fetched directly from official upstream open portals at runtime 
 ## License
 
 Code is released under the [MIT License](LICENSE).
+"""
+
+PAGES_WORKFLOW_YML = """name: Deploy MargaGrid Playable Simulator to GitHub Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
+"""
+
+PUBLIC_SIM_INDEX_HTML = """<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MargaGrid — Playable 3-City AV, Traffic Rules &amp; Long-Life EV Simulator</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="brand">
+        <span class="kicker">MĀRGA + GRID · OPEN GEOSPATIAL COUNTERFACTUAL SANDBOX</span>
+        <h1>MargaGrid · Playable 3-City AV &amp; EV Simulator</h1>
+        <p class="subtitle">Real-time 60 FPS micro-traffic, 90% practical AV cap (10% human friction), dynamic pricing &amp; long-life EV lifecycle economics across New York City, Greater London &amp; Singapore</p>
+      </div>
+      <div class="masthead-actions">
+        <a class="btn" href="https://github.com/sanh2o/margagrid" target="_blank" rel="noopener">GitHub Repo</a>
+        <a class="pill pill-teal" style="text-decoration:none;" href="https://github.com/sanh2o/margagrid/blob/main/CONSTITUTION.md" target="_blank" rel="noopener">Constitution</a>
+        <a class="pill pill-sage" style="text-decoration:none;" href="https://github.com/sanh2o/margagrid/blob/main/docs/SPINE_CONTRACT.md" target="_blank" rel="noopener">Spine Contract</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="sim-load-err" class="banner banner-terra hidden" role="alert"></div>
+
+    <section id="tab-simulator" class="panel active">
+      <div class="editorial-head">
+        <span class="kicker">168 CALIBRATED SCENARIOS · NORTH AMERICA · EUROPE · SINGAPORE</span>
+        <h2>Today vs. Future Self-Driving &amp; Long-Life EV Scenarios</h2>
+        <p>Every slider step, vehicle class, and dollar metric is anchored to OpenStreetMap corridor geometry and public counts/mix baselines (UK DfT AADF in London, NYC DOT counts in New York, LTA baselines in Singapore). Compare <strong>90% practical AV</strong> (with 10% residual human/2-wheeler friction) against <strong>100% theoretical ideal</strong>, and see how pooling + 850k-km cheap EVs multiply same-dollar person-km extraction.</p>
+      </div>
+
+      <div id="playable-sim-root">
+        <article class="card"><p class="muted">Loading calibrated 3-city simulator data…</p></article>
+      </div>
+
+      <article class="card" style="margin-top:16px;">
+        <h3 style="margin-top:0;">3-City Summary: Current (0%) vs. 90% Practical New-Rules + Long-Life EV vs. 100% Ideal</h3>
+        <div id="public-3city-summary" class="table-wrap"><p class="muted">Loading summary table…</p></div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>MargaGrid · Research &amp; open geospatial benchmarking only · © OpenStreetMap contributors (ODbL 1.0), UK DfT OGL v3.0, NYC Open Data, Singapore LTA</span>
+    <a href="https://github.com/sanh2o/margagrid" target="_blank" rel="noopener">sanh2o/margagrid</a>
+  </footer>
+
+  <script src="./simulator.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      function esc(v) {
+        return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+      function fmt(n) { return Number(n || 0).toLocaleString("en-US"); }
+      function renderSummaryTable(res) {
+        var box = document.getElementById("public-3city-summary");
+        if (!box || !res || !res.metro_summaries) return;
+        var rows = res.metro_summaries.map(function (m) {
+          var s0 = m.scen_0_baseline || {};
+          var s90L = m.scen_90_legacy_solo_current_ev || {};
+          var s90 = m.scen_90_new_rules_long_life_ev || {};
+          var s100 = m.scen_100_new_rules_long_life_ev || {};
+          return "<tr>" +
+            "<td><strong>" + esc(m.city_name) + "</strong><div class='muted mono'>" + esc(m.region_label) + "</div></td>" +
+            "<td class='mono'>" + fmt(m.corridor_count) + " (" + fmt(m.corridor_total_km) + " km)</td>" +
+            "<td class='mono'>" + esc(m.baseline_peak_speed_kph) + " km/h · $" + esc(s0.baseline_cost_per_pax_km_usd) + "/pax-km</td>" +
+            "<td class='mono'>" + esc(s90L.person_capacity_multiplier) + "× (" + (s90L.vehicles_needed_delta_pct >= 0 ? "+" : "") + esc(s90L.vehicles_needed_delta_pct) + "% veh)</td>" +
+            "<td class='mono'><strong>" + esc(s90.person_capacity_multiplier) + "×</strong> (" + esc(s90.vehicles_needed_delta_pct) + "% veh)</td>" +
+            "<td class='mono'>" + esc(s90.fleet_active_hours_per_day) + " h/d</td>" +
+            "<td class='mono'><strong>+" + esc(s90.median_person_km_gain_pct) + "%</strong></td>" +
+            "<td class='mono'><strong>$" + esc(s90.scenario_cost_per_pax_km_usd) + "</strong> (" + esc(s90.same_dollar_person_km_multiplier) + "×/$)</td>" +
+            "<td class='mono'>" + esc(s100.person_capacity_multiplier) + "× (-" + esc(m.human_friction_cap_gap_90_vs_100_pct) + "% @ 90%)</td>" +
+          "</tr>";
+        }).join("");
+        box.innerHTML = "<table><thead><tr><th>City</th><th>Corridors</th><th>0% Baseline</th><th>90% Legacy Solo AV</th><th>90% New Rules + Long EV</th><th>Fleet Active</th><th>Median Pax-km</th><th>$/Pax-km · Same-$</th><th>100% Ideal (Gap)</th></tr></thead><tbody>" + rows + "</tbody></table>";
+      }
+      fetch("./data/urban_av_sim_v2_results.json")
+        .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+        .then(function (data) {
+          if (window.MargaGridSimulator) {
+            window.MargaGridSimulator.mount(data);
+            window.MargaGridSimulator.setVisible(true);
+          }
+          renderSummaryTable(data);
+        })
+        .catch(function (err) {
+          var el = document.getElementById("sim-load-err");
+          if (el) { el.textContent = "Failed to load simulator data: " + err.message; el.classList.remove("hidden"); }
+        });
+    })();
+  </script>
+</body>
+</html>
 """
 
 
@@ -206,8 +341,29 @@ def stage_public_repo(stage_dir: Path) -> dict[str, Any]:
             _sanitize_text(json.dumps(demo, indent=2) + "\n"), encoding="utf-8"
         )
 
-    # Compute total staged size & file count
-    files = [p for p in stage_dir.rglob("*") if p.is_file()]
+    # Standalone static GitHub Pages bundle (site/) + Actions deploy workflow
+    wf_dir = stage_dir / ".github" / "workflows"
+    wf_dir.mkdir(parents=True, exist_ok=True)
+    (wf_dir / "pages.yml").write_text(PAGES_WORKFLOW_YML.lstrip(), encoding="utf-8")
+
+    site_dir = stage_dir / "site"
+    site_data_dir = site_dir / "data"
+    site_data_dir.mkdir(parents=True, exist_ok=True)
+    (site_dir / ".nojekyll").write_text("", encoding="utf-8")
+    (site_dir / "index.html").write_text(PUBLIC_SIM_INDEX_HTML.lstrip(), encoding="utf-8")
+    _copy_sanitized_file(main_dir / "web" / "styles.css", site_dir / "styles.css")
+    _copy_sanitized_file(main_dir / "web" / "simulator.js", site_dir / "simulator.js")
+    av_res_p = silo_dir / "lenses" / "urban_av_sim_v2" / "results.json"
+    if av_res_p.exists():
+        (site_data_dir / "urban_av_sim_v2_results.json").write_text(
+            _sanitize_text(av_res_p.read_text(encoding="utf-8")), encoding="utf-8"
+        )
+
+    # Compute total staged size & file count (excluding .git)
+    files = [
+        p for p in stage_dir.rglob("*")
+        if p.is_file() and ".git" not in p.relative_to(stage_dir).parts
+    ]
     total_bytes = sum(p.stat().st_size for p in files)
     return {
         "stage_dir": str(stage_dir),

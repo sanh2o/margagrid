@@ -28,6 +28,7 @@
       <button class="tab" data-tab="insights" type="button">Empirical Benchmarks</button>
       <button class="tab" data-tab="governance" type="button">Constitution, Sources &amp; Backlog</button>
       <button class="tab" data-tab="lenses" type="button">Layer 2/3 · Metros &amp; Lenses</button>
+      <button class="tab" data-tab="simulator" type="button">&#9654; Playable Simulator</button>
     </nav>
   </header>
 
@@ -201,6 +202,17 @@
       </article>
       <div id="lenses-body"></div>
     </section>
+
+    <section id="tab-simulator" class="panel">
+      <div class="editorial-head">
+        <span class="kicker">INTERACTIVE 60 FPS COUNTERFACTUAL SANDBOX · URBAN AV SIM V2</span>
+        <h2>Playable Multi-City Traffic, 90% Practical AV &amp; Long-Life EV Simulator</h2>
+        <p>Live side-by-side micro-traffic comparison anchored to MargaGrid's 168 calibrated scenarios across New York City, Greater London, and Singapore. Drag the AV share slider, swap traffic rules and EV tiers, hover any vehicle to inspect it, or run the Auto-Sweep to watch platooning, 10% human friction, dynamic pricing, and same-dollar distance extraction unfold in real time.</p>
+      </div>
+      <div id="playable-sim-root">
+        <article class="card"><p class="muted">Loading calibrated 3-city simulator data…</p></article>
+      </div>
+    </section>
   </main>
 
   <footer class="footer">
@@ -208,6 +220,7 @@
     <span id="footer-ts">—</span>
   </footer>
 
+  <script src="./static/simulator.js"></script>
   <script src="./static/app.js"></script>
 </body>
 </html>

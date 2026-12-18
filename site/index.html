@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MargaGrid — Playable 3-City AV, Traffic Rules &amp; Long-Life EV Simulator</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="brand">
+        <span class="kicker">MĀRGA + GRID · OPEN GEOSPATIAL COUNTERFACTUAL SANDBOX</span>
+        <h1>MargaGrid · Playable 3-City AV &amp; EV Simulator</h1>
+        <p class="subtitle">Real-time 60 FPS micro-traffic, 90% practical AV cap (10% human friction), dynamic pricing &amp; long-life EV lifecycle economics across New York City, Greater London &amp; Singapore</p>
+      </div>
+      <div class="masthead-actions">
+        <a class="btn" href="https://github.com/sanh2o/margagrid" target="_blank" rel="noopener">GitHub Repo</a>
+        <a class="pill pill-teal" style="text-decoration:none;" href="https://github.com/sanh2o/margagrid/blob/main/CONSTITUTION.md" target="_blank" rel="noopener">Constitution</a>
+        <a class="pill pill-sage" style="text-decoration:none;" href="https://github.com/sanh2o/margagrid/blob/main/docs/SPINE_CONTRACT.md" target="_blank" rel="noopener">Spine Contract</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="sim-load-err" class="banner banner-terra hidden" role="alert"></div>
+
+    <section id="tab-simulator" class="panel active">
+      <div class="editorial-head">
+        <span class="kicker">168 CALIBRATED SCENARIOS · NORTH AMERICA · EUROPE · SINGAPORE</span>
+        <h2>Today vs. Future Self-Driving &amp; Long-Life EV Scenarios</h2>
+        <p>Every slider step, vehicle class, and dollar metric is anchored to OpenStreetMap corridor geometry and public counts/mix baselines (UK DfT AADF in London, NYC DOT counts in New York, LTA baselines in Singapore). Compare <strong>90% practical AV</strong> (with 10% residual human/2-wheeler friction) against <strong>100% theoretical ideal</strong>, and see how pooling + 850k-km cheap EVs multiply same-dollar person-km extraction.</p>
+      </div>
+
+      <div id="playable-sim-root">
+        <article class="card"><p class="muted">Loading calibrated 3-city simulator data…</p></article>
+      </div>
+
+      <article class="card" style="margin-top:16px;">
+        <h3 style="margin-top:0;">3-City Summary: Current (0%) vs. 90% Practical New-Rules + Long-Life EV vs. 100% Ideal</h3>
+        <div id="public-3city-summary" class="table-wrap"><p class="muted">Loading summary table…</p></div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>MargaGrid · Research &amp; open geospatial benchmarking only · © OpenStreetMap contributors (ODbL 1.0), UK DfT OGL v3.0, NYC Open Data, Singapore LTA</span>
+    <a href="https://github.com/sanh2o/margagrid" target="_blank" rel="noopener">sanh2o/margagrid</a>
+  </footer>
+
+  <script src="./simulator.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      function esc(v) {
+        return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+      function fmt(n) { return Number(n || 0).toLocaleString("en-US"); }
+      function renderSummaryTable(res) {
+        var box = document.getElementById("public-3city-summary");
+        if (!box || !res || !res.metro_summaries) return;
+        var rows = res.metro_summaries.map(function (m) {
+          var s0 = m.scen_0_baseline || {};
+          var s90L = m.scen_90_legacy_solo_current_ev || {};
+          var s90 = m.scen_90_new_rules_long_life_ev || {};
+          var s100 = m.scen_100_new_rules_long_life_ev || {};
+          return "<tr>" +
+            "<td><strong>" + esc(m.city_name) + "</strong><div class='muted mono'>" + esc(m.region_label) + "</div></td>" +
+            "<td class='mono'>" + fmt(m.corridor_count) + " (" + fmt(m.corridor_total_km) + " km)</td>" +
+            "<td class='mono'>" + esc(m.baseline_peak_speed_kph) + " km/h · $" + esc(s0.baseline_cost_per_pax_km_usd) + "/pax-km</td>" +
+            "<td class='mono'>" + esc(s90L.person_capacity_multiplier) + "× (" + (s90L.vehicles_needed_delta_pct >= 0 ? "+" : "") + esc(s90L.vehicles_needed_delta_pct) + "% veh)</td>" +
+            "<td class='mono'><strong>" + esc(s90.person_capacity_multiplier) + "×</strong> (" + esc(s90.vehicles_needed_delta_pct) + "% veh)</td>" +
+            "<td class='mono'>" + esc(s90.fleet_active_hours_per_day) + " h/d</td>" +
+            "<td class='mono'><strong>+" + esc(s90.median_person_km_gain_pct) + "%</strong></td>" +
+            "<td class='mono'><strong>$" + esc(s90.scenario_cost_per_pax_km_usd) + "</strong> (" + esc(s90.same_dollar_person_km_multiplier) + "×/$)</td>" +
+            "<td class='mono'>" + esc(s100.person_capacity_multiplier) + "× (-" + esc(m.human_friction_cap_gap_90_vs_100_pct) + "% @ 90%)</td>" +
+          "</tr>";
+        }).join("");
+        box.innerHTML = "<table><thead><tr><th>City</th><th>Corridors</th><th>0% Baseline</th><th>90% Legacy Solo AV</th><th>90% New Rules + Long EV</th><th>Fleet Active</th><th>Median Pax-km</th><th>$/Pax-km · Same-$</th><th>100% Ideal (Gap)</th></tr></thead><tbody>" + rows + "</tbody></table>";
+      }
+      fetch("./data/urban_av_sim_v2_results.json")
+        .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+        .then(function (data) {
+          if (window.MargaGridSimulator) {
+            window.MargaGridSimulator.mount(data);
+            window.MargaGridSimulator.setVisible(true);
+          }
+          renderSummaryTable(data);
+        })
+        .catch(function (err) {
+          var el = document.getElementById("sim-load-err");
+          if (el) { el.textContent = "Failed to load simulator data: " + err.message; el.classList.remove("hidden"); }
+        });
+    })();
+  </script>
+</body>
+</html>

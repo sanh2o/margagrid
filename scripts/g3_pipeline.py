@@ -3,8 +3,8 @@
 
 Enforces Constitution Art. 1, 2, 5 (MAX_ACTIVE_LENSES=2, MAX_ACTIVE_REGIONS=3), 7, and 9:
   1. Preflight disk floor (>=115 GB), local silo cap (<=25 GB), scratch cap (<=6 GB).
-  2. Compiles canonical Layer-0/1 Metro Packs for greater_london, new_york, san_francisco.
-  3. Executes Intelligence Lens #1: urban_av_sim_v2 (90 deterministic corridor scenarios).
+  2. Compiles canonical Layer-0/1 Metro Packs for greater_london, new_york, singapore.
+  3. Executes Intelligence Lens #1: urban_av_sim_v2 (168 deterministic 3-city traffic, 90% AV & EV TCO scenarios).
   4. Executes Intelligence Lens #2: actuarial_gap_lab (Poisson IRLS GLM + 90% conformal UQ +
      territorial/adjacent-border boundary-cliff residual audit on London & NYC).
   5. Recomputes analytics/benchmarks.json and verifies zero stray scratch/repo data files.
@@ -51,12 +51,13 @@ def main() -> int:
     print("[STEP 2/4] Running Intelligence Lens #1 (urban_av_sim_v2) ...")
     av_res = run_urban_av_sim_v2(silo_dir=silo, main_dir=main_dir)
     for ms in av_res["metro_summaries"]:
-        s50 = ms["scen_50pct_balanced_curb"]
-        s100 = ms["scen_100pct_platooned_curb"]
+        s90 = ms["scen_90_new_rules_long_life_ev"]
         print(
             f"  [OK] {ms['metro_id']:15s} base_spd={ms['baseline_peak_speed_kph']:5.2f} kph "
-            f"-> 50%AV+curb: {s50['scenario_speed_kph']:5.2f} kph (+{s50['speed_gain_pct']}%, conflict {s50['anchored_conflict_delta_pct']}%) "
-            f"-> 100%plat+curb: {s100['scenario_speed_kph']:5.2f} kph (+{s100['speed_gain_pct']}%)"
+            f"-> 90%AV+NewRules+LongEV: {s90['scenario_speed_kph']:5.2f} kph | "
+            f"pax_cap={s90['person_capacity_multiplier']:.2f}x | veh_needed={s90['vehicles_needed_delta_pct']:+.1f}% | "
+            f"med_pax_km={s90['median_person_km_gain_pct']:+.1f}% | "
+            f"$/pax-km=${s90['scenario_cost_per_pax_km_usd']:.3f} ({s90['same_dollar_person_km_multiplier']:.2f}x/$)"
         )
 
     print("[STEP 3/4] Running Intelligence Lens #2 (actuarial_gap_lab) ...")

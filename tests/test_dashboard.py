@@ -153,8 +153,20 @@ def test_live_dashboard_http_endpoints() -> None:
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/lens/urban_av_sim_v2") as r:
             av = json.loads(r.read().decode("utf-8"))
         assert av["manifest"]["lens_id"] == "urban_av_sim_v2"
-        assert av["results"]["scenario_count"] == 90
+        assert av["results"]["scenario_count"] == 168
+        assert av["results"]["metros_evaluated"] == ["new_york", "greater_london", "singapore"]
         assert len(av["results"]["metro_summaries"]) == 3
+        assert len(av["results"]["vehicle_mix_comparisons"]) == 3
+        assert len(av["results"]["tco_breakdowns"]) == 3
+
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/") as r:
+            index_html = r.read().decode("utf-8")
+        assert "tab-simulator" in index_html
+        assert "./static/simulator.js" in index_html
+
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/static/simulator.js") as r:
+            sim_js = r.read().decode("utf-8")
+        assert "MargaGridSimulator" in sim_js
 
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/lens/actuarial_gap_lab") as r:
             act = json.loads(r.read().decode("utf-8"))
