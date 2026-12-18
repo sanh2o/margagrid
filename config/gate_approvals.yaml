@@ -52,14 +52,21 @@ gates:
     method: chat
     question: "Proceed with Gate G4 (continental scale-out + public actuarial/insurance risk data ingestion pipeline + clean local GitHub staging passing github_check.py; public push held pending explicit repo-push review)."
     owner_reply_verbatim: "One thing if already not in the project data ingestion pipeline is whatever publicly available actuary, insurance information about risks we can find , you can proceed with the next step as well"
-    public_push_status: staged_only_pending_push_confirmation
+    public_push_status: published
+    public_repo_url: "https://github.com/sanh2o/margagrid"
     unlocks:
       - "Layer-1 public actuarial & insurance risk ingestion pipeline (OpenML freMTPL2 CC0, UK DfT RAS4001 crash valuation, US BLS/FRED & UK ONS motor insurance inflation) archived to Drive + recurring trickle"
       - "Upgrade Actuarial & Insurance Gap Lab with UK GBP loss-per-MVKT valuation, French MTPL frequency x severity pricing, and US/UK insurance inflation vs claims-severity drivers"
       - "Continental batch snapping across 8 multi-continent cities (London, NYC, SF, Chicago, Toronto, Barcelona, Paris, Berlin) + complete 2021-2024 UK STATS19 casualties"
-      - "Stage clean <15 MB public GitHub repository candidate under Meta/github_staging/margagrid/ passing github_check.py (zero public push without separate push confirmation)"
+      - "Stage and publish clean 0.51 MB public GitHub repository https://github.com/sanh2o/margagrid passing github_check.py"
   G5:
     name: "Multimodal & Freight Expansion"
-    status: pending
+    status: approved
+    approved_at: "2026-12-18"
+    method: chat
+    question: "Confirm public GitHub publish of Meta/github_staging/margagrid/ to github.com/sanh2o/margagrid AND approve Gate G5+ (Multimodal & Freight Expansion: rail/port/aeroway OSM layers, US FAF5/BTS freight flows, Canada StatCan/NRCan freight bridge, India rail/NH freight corridors)."
+    owner_reply_verbatim: "both in order"
     unlocks:
-      - "Rail, ports, air cargo, and intermodal freight flows"
+      - "Layer-0 Multimodal Spine compiler (railways, freight yards, ports/ferry terminals, aeroways/airports, logistics hubs) across Pan-India local PBF + flagship global hubs from Drive-cached OSM PBFs"
+      - "Layer-1 Open Freight & Intermodal Reality Ledger (US BTS/FRED Freight TSI, Rail Carloads, Rail Intermodal, Truck Tonnage, Port/Container throughput + read-only CanadaLogisticsSim/IndiaGeoHarness cross-references)"
+      - "Intermodal bottleneck & rail-road level-crossing conflict analytics surfaced on owner Tailnet /margagrid/"

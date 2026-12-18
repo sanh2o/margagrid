@@ -180,6 +180,17 @@ def test_live_compiled_spines_and_crashes() -> None:
     assert (ins_dir / "uk_dft_ras4001_valuation.parquet").exists()
     assert (ins_dir / "macro_insurance_inflation.parquet").exists()
 
+    # Gate G5 multimodal rail/port/air spines & open freight reality ledger
+    mm_dir = silo / "multimodal"
+    for gw in ("india_national", "singapore", "greater_london", "new_york", "chicago", "toronto", "vancouver"):
+        assert (mm_dir / gw / "rail_edges.parquet").exists(), f"Missing multimodal rail for {gw}"
+        assert (mm_dir / gw / "hubs.parquet").exists(), f"Missing multimodal hubs for {gw}"
+        assert (mm_dir / gw / "manifest.json").exists(), f"Missing multimodal manifest for {gw}"
+    fr_dir = silo / "reality" / "freight"
+    assert (fr_dir / "us_bts_fred_freight_indices.parquet").exists()
+    assert (fr_dir / "us_bts_border_freight.parquet").exists()
+    assert (fr_dir / "global_worldbank_freight.parquet").exists()
+
     bench_p = silo / "analytics" / "benchmarks.json"
     assert bench_p.exists()
     bench = json.loads(bench_p.read_text(encoding="utf-8"))

@@ -683,6 +683,116 @@
       </table>
     ` : `<p class="muted">NYC DOT measured volume exposure Parquet not built yet.</p>`;
 
+    const mm = b.multimodal_freight || {};
+    const mmSpines = mm.multimodal_spines || [];
+    const mmMacro = mm.us_freight_macro_trends || [];
+    const mmBorders = mm.na_border_freight_gateways || [];
+    const mmWorld = mm.global_8_country_freight || [];
+    const mmEl = document.getElementById("bench-multimodal");
+    if (mmEl) {
+      mmEl.innerHTML = mmSpines.length ? `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Multimodal Gateway</th>
+                <th>Total Rail km</th>
+                <th>Freight Rail km</th>
+                <th>Electrified %</th>
+                <th>Total Hubs</th>
+                <th>Ports/Ferry</th>
+                <th>Airports</th>
+                <th>Level Crossings</th>
+                <th>Crashes in Freight Hub Cells</th>
+                <th>Freight Limit Tag %</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${mmSpines.map((s) => {
+                const hc = s.hub_type_counts || {};
+                const ports = (hc.port_terminal || 0) + (hc.ferry_terminal || 0);
+                const airs = (hc.airport_aerodrome || 0) + (hc.air_cargo_terminal || 0);
+                return `
+                  <tr>
+                    <td class="mono"><strong>${esc(s.region_id)}</strong></td>
+                    <td class="mono">${fmtNum(s.total_rail_km)}</td>
+                    <td class="mono">${fmtNum(s.freight_candidate_rail_km)}</td>
+                    <td class="mono">${s.electrified_rail_pct}%</td>
+                    <td class="mono">${fmtNum(s.hub_count)}</td>
+                    <td class="mono">${fmtNum(ports)}</td>
+                    <td class="mono">${fmtNum(airs)}</td>
+                    <td class="mono">${fmtNum(s.level_crossing_count)}</td>
+                    <td class="mono">${fmtNum(s.crashes_in_freight_hub_cells)}</td>
+                    <td class="mono">${s.freight_limit_coverage_pct}%</td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+        <div class="split-2" style="margin-top:14px;">
+          <div>
+            <h4>Global 8-Country Freight Throughput (World Bank WDI)</h4>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Country</th><th>Port Container TEU</th><th>Rail (M ton-km)</th><th>Air (M ton-km)</th></tr></thead>
+                <tbody>
+                  ${mmWorld.map((w) => `
+                    <tr>
+                      <td><strong>${esc(w.country_name)}</strong> <span class="mono muted">(${esc(w.country_iso3)})</span></td>
+                      <td class="mono">${w.port_teu != null ? fmtNum(w.port_teu) : "—"}</td>
+                      <td class="mono">${w.rail_m_ton_km != null ? fmtNum(w.rail_m_ton_km) : "—"}</td>
+                      <td class="mono">${w.air_m_ton_km != null ? fmtNum(w.air_m_ton_km) : "—"}</td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <h4>US BTS / FRED Monthly Intermodal Freight Indices</h4>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Series</th><th>Latest</th><th>Value</th><th>YoY %</th><th>5-Yr %</th></tr></thead>
+                <tbody>
+                  ${mmMacro.map((m) => `
+                    <tr>
+                      <td><strong>${esc(m.series_id)}</strong> <span class="muted">(${esc(m.mode)})</span></td>
+                      <td class="mono">${esc(m.latest_month)}</td>
+                      <td class="mono">${fmtNum(m.latest_value)}</td>
+                      <td class="mono">${m.yoy_pct != null ? (m.yoy_pct >= 0 ? "+" : "") + m.yoy_pct + "%" : "—"}</td>
+                      <td class="mono">${m.cum_5yr_pct != null ? (m.cum_5yr_pct >= 0 ? "+" : "") + m.cum_5yr_pct + "%" : "—"}</td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        ${mmBorders.length ? `
+          <h4 style="margin-top:14px;">Top North American Land Ports of Entry — Trucks &amp; Loaded Rail Containers (US BTS ${esc(mmBorders[0].year)})</h4>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Port of Entry</th><th>State</th><th>Border</th><th>Trucks</th><th>Loaded Truck Cont.</th><th>Loaded Rail Cont.</th><th>Trains</th></tr></thead>
+              <tbody>
+                ${mmBorders.slice(0, 10).map((g) => `
+                  <tr>
+                    <td><strong>${esc(g.port_name)}</strong></td>
+                    <td>${esc(g.state)}</td>
+                    <td class="mono">${esc(g.border)}</td>
+                    <td class="mono"><strong>${fmtNum(g.trucks)}</strong></td>
+                    <td class="mono">${fmtNum(g.truck_containers_loaded)}</td>
+                    <td class="mono">${fmtNum(g.rail_containers_loaded)}</td>
+                    <td class="mono">${fmtNum(g.trains)}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        ` : ""}
+      ` : `<p class="muted">Gate G5 multimodal &amp; freight benchmarks pending.</p>`;
+    }
+
     const mh = b.municipal_hotspots || {};
     const blocks = Object.entries(mh).map(([city, rows]) => `
       <div>

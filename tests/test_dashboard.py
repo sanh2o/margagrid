@@ -139,11 +139,16 @@ def test_live_dashboard_http_endpoints() -> None:
         assert fars["manifest"]["dataset_id"] == "us_fars_2024"
         assert len(fars["hourly"]) == 24
 
-        # Gate G3/G4 WIP-capped Metro Packs, 2 Active Intelligence Lenses & Public Actuarial Data
-        assert ov["active_gate"] == "G4"
+        # Gate G3-G5 WIP-capped Metro Packs, 2 Active Intelligence Lenses, Public Actuarial & Multimodal/Freight
+        assert ov["active_gate"] == "G5"
         assert len(ov["metros"]) == 3
         assert len(ov["lenses"]) == 2
         assert len(ov["lenses"]) <= ov["policy"]["max_active_lenses"]
+        mm_b = bench.get("multimodal_freight") or {}
+        assert len(mm_b.get("multimodal_spines", [])) >= 7
+        assert len(mm_b.get("us_freight_macro_trends", [])) >= 5
+        assert len(mm_b.get("na_border_freight_gateways", [])) >= 5
+        assert len(mm_b.get("global_8_country_freight", [])) >= 7
 
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/lens/urban_av_sim_v2") as r:
             av = json.loads(r.read().decode("utf-8"))

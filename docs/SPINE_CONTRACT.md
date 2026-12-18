@@ -1,8 +1,8 @@
 # MargaGrid Layer-0 OSM Spine — Read-Only Consumer Contract
 
-**Contract Version:** `1.0` (`2026-12-17`)  
+**Contract Version:** `1.1` (`2026-12-18`)  
 **Owner:** `MargaGrid` (`./main`)  
-**Data Root:** `${MARGADATA_DIR}/spine/<region_id>/` (strictly read-only to external consumers)
+**Data Roots:** `${MARGADATA_DIR}/spine/<region_id>/` (road spines) and `${MARGADATA_DIR}/multimodal/<region_id>/` (Gate G5 rail/port/air/logistics spines) — strictly read-only to external consumers
 
 ## Purpose
 
@@ -37,3 +37,13 @@ Each compiled `<region_id>` directory under `${MARGADATA_DIR}/spine/` contains f
    FROM read_parquet('${MARGADATA_DIR}/spine/india_mumbai/edges.parquet')
    WHERE is_drivable = TRUE AND is_private = FALSE;
    ```
+
+## Gate G5 Multimodal Layer (`${MARGADATA_DIR}/multimodal/<region_id>/`)
+
+Optional read-only rail, port, aeroway, and intermodal hub Parquets for `india_national`, `singapore`, `greater_london`, `new_york`, `chicago`, `toronto`, and `vancouver`:
+
+| File | Granularity | Key Columns |
+|---|---|---|
+| `rail_edges.parquet` | OSM railway ways (`rail`, `freight`, `subway`, `light_rail`, `tram`, `narrow_gauge`) | `rail_edge_id`, `region_id`, `way_id`, `railway_class`, `usage`, `service`, `is_freight_candidate`, `electrified`, `gauge_mm`, `maxspeed_kph`, `bridge`, `tunnel`, `length_m`, `mid_lat`, `mid_lon`, `h3_r8`, `name`, `operator`, `truth_tag` |
+| `hubs.parquet` | Intermodal transfer & freight hubs | `hub_id`, `region_id`, `hub_type` (`rail_station`, `rail_freight_yard`, `port_terminal`, `ferry_terminal`, `airport_aerodrome`, `air_cargo_terminal`, `logistics_warehouse`), `mode`, `name`, `iata`, `operator`, `cargo`, `lat`, `lon`, `h3_r8`, `truth_tag` |
+| `manifest.json` | Provenance & coverage | `region_id`, `total_rail_km`, `freight_candidate_rail_km`, `electrified_rail_pct`, `hub_count`, `hub_type_counts`, `built_at` |

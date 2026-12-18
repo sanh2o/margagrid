@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-18T02:01:29.460728+00:00",
+  "generated_at": "2026-12-18T02:12:33.514691+00:00",
   "regional_scarcity": [
     {
       "geography": "India",
@@ -329,5 +329,441 @@
       "median_snap_dist_m": 2.04,
       "within_30m_signal_pct": 46.27
     }
-  ]
+  ],
+  "multimodal_freight": {
+    "multimodal_spines": [
+      {
+        "region_id": "chicago",
+        "total_rail_km": 5000.62,
+        "freight_candidate_rail_km": 4513.55,
+        "electrified_rail_pct": 12.7,
+        "hub_count": 600,
+        "hub_type_counts": {
+          "rail_station": 290,
+          "rail_freight_yard": 104,
+          "air_terminal": 59,
+          "airport_aerodrome": 52,
+          "ferry_terminal": 44,
+          "logistics_warehouse": 31,
+          "port_terminal": 20
+        },
+        "level_crossing_count": 3425,
+        "crashes_in_level_crossing_cells": 39517,
+        "crashes_in_freight_hub_cells": 11302,
+        "freight_limit_coverage_pct": 1.2,
+        "truth_tag": "MEASURED"
+      },
+      {
+        "region_id": "greater_london",
+        "total_rail_km": 4126.91,
+        "freight_candidate_rail_km": 2937.11,
+        "electrified_rail_pct": 90.6,
+        "hub_count": 911,
+        "hub_type_counts": {
+          "rail_station": 616,
+          "rail_freight_yard": 83,
+          "logistics_warehouse": 80,
+          "ferry_terminal": 50,
+          "port_terminal": 39,
+          "air_terminal": 33,
+          "airport_aerodrome": 10
+        },
+        "level_crossing_count": 179,
+        "crashes_in_level_crossing_cells": 3149,
+        "crashes_in_freight_hub_cells": 7613,
+        "freight_limit_coverage_pct": 0.9,
+        "truth_tag": "MEASURED"
+      },
+      {
+        "region_id": "india_national",
+        "total_rail_km": 146116.51,
+        "freight_candidate_rail_km": 133994.94,
+        "electrified_rail_pct": 78.8,
+        "hub_count": 15395,
+        "hub_type_counts": {
+          "rail_station": 10664,
+          "air_terminal": 2927,
+          "ferry_terminal": 674,
+          "logistics_warehouse": 559,
+          "airport_aerodrome": 409,
+          "port_terminal": 127,
+          "rail_freight_yard": 25,
+          "air_cargo_terminal": 10
+        },
+        "level_crossing_count": 0,
+        "crashes_in_level_crossing_cells": 0,
+        "crashes_in_freight_hub_cells": 0,
+        "freight_limit_coverage_pct": 0.0,
+        "truth_tag": "MEASURED"
+      },
+      {
+        "region_id": "new_york",
+        "total_rail_km": 4335.81,
+        "freight_candidate_rail_km": 2692.18,
+        "electrified_rail_pct": 64.1,
+        "hub_count": 1159,
+        "hub_type_counts": {
+          "rail_station": 701,
+          "port_terminal": 148,
+          "air_terminal": 125,
+          "ferry_terminal": 66,
+          "rail_freight_yard": 56,
+          "logistics_warehouse": 32,
+          "airport_aerodrome": 31
+        },
+        "level_crossing_count": 1525,
+        "crashes_in_level_crossing_cells": 8961,
+        "crashes_in_freight_hub_cells": 6638,
+        "freight_limit_coverage_pct": 1.4,
+        "truth_tag": "MEASURED"
+      },
+      {
+        "region_id": "singapore",
+        "total_rail_km": 1104.98,
+        "freight_candidate_rail_km": 51.2,
+        "electrified_rail_pct": 69.2,
+        "hub_count": 368,
+        "hub_type_counts": {
+          "rail_station": 262,
+          "ferry_terminal": 35,
+          "port_terminal": 27,
+          "air_terminal": 27,
+          "logistics_warehouse": 9,
+          "airport_aerodrome": 7,
+          "rail_freight_yard": 1
+        },
+        "level_crossing_count": 56,
+        "crashes_in_level_crossing_cells": 0,
+        "crashes_in_freight_hub_cells": 0,
+        "freight_limit_coverage_pct": 2.5,
+        "truth_tag": "MEASURED"
+      },
+      {
+        "region_id": "toronto",
+        "total_rail_km": 2281.74,
+        "freight_candidate_rail_km": 1672.4,
+        "electrified_rail_pct": 24.2,
+        "hub_count": 275,
+        "hub_type_counts": {
+          "rail_station": 151,
+          "airport_aerodrome": 28,
+          "air_terminal": 25,
+          "port_terminal": 23,
+          "rail_freight_yard": 18,
+          "ferry_terminal": 16,
+          "logistics_warehouse": 14
+        },
+        "level_crossing_count": 752,
+        "crashes_in_level_crossing_cells": 834,
+        "crashes_in_freight_hub_cells": 337,
+        "freight_limit_coverage_pct": 0.2,
+        "truth_tag": "MEASURED"
+      },
+      {
+        "region_id": "vancouver",
+        "total_rail_km": 1446.85,
+        "freight_candidate_rail_km": 1211.17,
+        "electrified_rail_pct": 13.5,
+        "hub_count": 350,
+        "hub_type_counts": {
+          "port_terminal": 114,
+          "air_terminal": 87,
+          "rail_station": 65,
+          "ferry_terminal": 44,
+          "logistics_warehouse": 16,
+          "rail_freight_yard": 12,
+          "airport_aerodrome": 12
+        },
+        "level_crossing_count": 886,
+        "crashes_in_level_crossing_cells": 0,
+        "crashes_in_freight_hub_cells": 0,
+        "freight_limit_coverage_pct": 0.4,
+        "truth_tag": "MEASURED"
+      }
+    ],
+    "us_freight_macro_trends": [
+      {
+        "series_id": "AIRRTMFMD11",
+        "mode": "air",
+        "label": "US Air Revenue Ton-Miles of Freight (AIRRTMFMD11)",
+        "latest_month": "2026-08",
+        "latest_value": 4153475.0,
+        "yoy_pct": 3.57,
+        "cum_5yr_pct": -3.12,
+        "truth_tag": "MEASURED"
+      },
+      {
+        "series_id": "PCU483111483111",
+        "mode": "maritime",
+        "label": "US Deep Sea Freight Transportation PPI (PCU483111483111)",
+        "latest_month": "2026-11",
+        "latest_value": 587.67,
+        "yoy_pct": 45.92,
+        "cum_5yr_pct": 66.27,
+        "truth_tag": "MEASURED"
+      },
+      {
+        "series_id": "RAILFRTCARLOADS",
+        "mode": "rail",
+        "label": "US Rail Freight Carloads (RAILFRTCARLOADS)",
+        "latest_month": "2026-09",
+        "latest_value": 992815.0,
+        "yoy_pct": 2.39,
+        "cum_5yr_pct": 2.66,
+        "truth_tag": "MEASURED"
+      },
+      {
+        "series_id": "RAILFRTINTERMODAL",
+        "mode": "intermodal",
+        "label": "US Rail Freight Intermodal Traffic (RAILFRTINTERMODAL)",
+        "latest_month": "2026-09",
+        "latest_value": 1258906.0,
+        "yoy_pct": 6.21,
+        "cum_5yr_pct": 11.83,
+        "truth_tag": "MEASURED"
+      },
+      {
+        "series_id": "TRUCKD11",
+        "mode": "truck",
+        "label": "US Truck Tonnage Index (TRUCKD11)",
+        "latest_month": "2026-09",
+        "latest_value": 113.7,
+        "yoy_pct": 0.0,
+        "cum_5yr_pct": 1.16,
+        "truth_tag": "MEASURED"
+      },
+      {
+        "series_id": "TSIFRGHT",
+        "mode": "multimodal",
+        "label": "US BTS Freight Transportation Services Index (TSIFRGHT)",
+        "latest_month": "2026-09",
+        "latest_value": 135.8,
+        "yoy_pct": -1.52,
+        "cum_5yr_pct": 2.26,
+        "truth_tag": "MEASURED"
+      }
+    ],
+    "na_border_freight_gateways": [
+      {
+        "year": 2026,
+        "port_name": "Laredo",
+        "state": "Texas",
+        "border": "US-Mexico Border",
+        "trucks": 2541313,
+        "truck_containers_loaded": 0,
+        "rail_containers_loaded": 0,
+        "trains": 3221,
+        "truth_tag": "MEASURED"
+      },
+      {
+        "year": 2026,
+        "port_name": "Detroit",
+        "state": "Michigan",
+        "border": "US-Canada Border",
+        "trucks": 1126380,
+        "truck_containers_loaded": 0,
+        "rail_containers_loaded": 0,
+        "trains": 1258,
+        "truth_tag": "MEASURED"
+      },
+      {
+        "year": 2026,
+        "port_name": "Otay Mesa",
+        "state": "California",
+        "border": "US-Mexico Border",
+        "trucks": 831568,
+        "truck_containers_loaded": 0,
+        "rail_containers_loaded": 0,
+        "trains": 149,
+        "truth_tag": "MEASURED"
+      },
+      {
+        "year": 2026,
+        "port_name": "Port Huron",
+        "state": "Michigan",
+        "border": "US-Canada Border",
+        "trucks": 722858,
+        "truck_containers_loaded": 0,
+        "rail_containers_loaded": 0,
+        "trains": 2876,
+        "truth_tag": "MEASURED"
+      },
+      {
+        "year": 2026,
+        "port_name": "Buffalo Niagara Falls",
+        "state": "New York",
+        "border": "US-Canada Border",
+        "trucks": 721069,
+        "truck_containers_loaded": 0,
+        "rail_containers_loaded": 0,
+        "trains": 1262,
+        "truth_tag": "MEASURED"
+      },
+      {
+        "year": 2026,
+        "port_name": "Hidalgo",
+        "state": "Texas",
+        "border": "US-Mexico Border",
+        "trucks": 584009,
+        "truck_containers_loaded": 0,
+        "rail_containers_loaded": 0,
+        "trains": 0,
+        "truth_tag": "MEASURED"
+      },
+      {
+        "year": 2026,
+        "port_name": "Ysleta",
+        "state": "Texas",
+        "border": "US-Mexico Border",
+        "trucks": 560454,
+        "truck_containers_loaded": 0,
+        "rail_containers_loaded": 0,
+        "trains": 0,
+        "truth_tag": "MEASURED"
+      },
+      {
+        "year": 2026,
+        "port_name": "Calexico East",
+        "state": "California",
+        "border": "US-Mexico Border",
+        "trucks": 354846,
+        "truck_containers_loaded": 0,
+        "rail_containers_loaded": 0,
+        "trains": 211,
+        "truth_tag": "MEASURED"
+      },
+      {
+        "year": 2026,
+        "port_name": "Nogales",
+        "state": "Arizona",
+        "border": "US-Mexico Border",
+        "trucks": 336639,
+        "truck_containers_loaded": 0,
+        "rail_containers_loaded": 0,
+        "trains": 742,
+        "truth_tag": "MEASURED"
+      },
+      {
+        "year": 2026,
+        "port_name": "Blaine",
+        "state": "Washington",
+        "border": "US-Canada Border",
+        "trucks": 279981,
+        "truck_containers_loaded": 0,
+        "rail_containers_loaded": 0,
+        "trains": 1723,
+        "truth_tag": "MEASURED"
+      },
+      {
+        "year": 2026,
+        "port_name": "Brownsville",
+        "state": "Texas",
+        "border": "US-Mexico Border",
+        "trucks": 241057,
+        "truck_containers_loaded": 0,
+        "rail_containers_loaded": 0,
+        "trains": 741,
+        "truth_tag": "MEASURED"
+      },
+      {
+        "year": 2026,
+        "port_name": "Eagle Pass",
+        "state": "Texas",
+        "border": "US-Mexico Border",
+        "trucks": 229677,
+        "truck_containers_loaded": 0,
+        "rail_containers_loaded": 0,
+        "trains": 3118,
+        "truth_tag": "MEASURED"
+      }
+    ],
+    "global_8_country_freight": [
+      {
+        "country_iso3": "USA",
+        "country_name": "United States",
+        "truth_tag": "MEASURED",
+        "air_m_ton_km": 42762.9,
+        "air_year": 2023,
+        "rail_m_ton_km": 2239400.7,
+        "rail_year": 2021,
+        "port_teu": 59707490,
+        "port_teu_year": 2024
+      },
+      {
+        "country_iso3": "SGP",
+        "country_name": "Singapore",
+        "truth_tag": "MEASURED",
+        "air_m_ton_km": 7604.2,
+        "air_year": 2023,
+        "port_teu": 41124100,
+        "port_teu_year": 2024
+      },
+      {
+        "country_iso3": "IND",
+        "country_name": "India",
+        "truth_tag": "MEASURED",
+        "air_m_ton_km": 1807.0,
+        "air_year": 2023,
+        "rail_m_ton_km": 719762.0,
+        "rail_year": 2021,
+        "port_teu": 23898000,
+        "port_teu_year": 2024
+      },
+      {
+        "country_iso3": "ESP",
+        "country_name": "Spain",
+        "truth_tag": "MEASURED",
+        "air_m_ton_km": 1130.9,
+        "air_year": 2023,
+        "rail_m_ton_km": 10299.0,
+        "rail_year": 2021,
+        "port_teu": 18114517,
+        "port_teu_year": 2024
+      },
+      {
+        "country_iso3": "DEU",
+        "country_name": "Germany",
+        "truth_tag": "MEASURED",
+        "air_m_ton_km": 12766.5,
+        "air_year": 2023,
+        "rail_m_ton_km": 123067.0,
+        "rail_year": 2021,
+        "port_teu": 13294081,
+        "port_teu_year": 2024
+      },
+      {
+        "country_iso3": "GBR",
+        "country_name": "United Kingdom",
+        "truth_tag": "MEASURED",
+        "air_m_ton_km": 4413.9,
+        "air_year": 2023,
+        "rail_m_ton_km": 15212.1,
+        "rail_year": 2020,
+        "port_teu": 9621469,
+        "port_teu_year": 2024
+      },
+      {
+        "country_iso3": "CAN",
+        "country_name": "Canada",
+        "truth_tag": "MEASURED",
+        "air_m_ton_km": 2036.4,
+        "air_year": 2023,
+        "rail_m_ton_km": 430170.0,
+        "rail_year": 2021,
+        "port_teu": 6394038,
+        "port_teu_year": 2024
+      },
+      {
+        "country_iso3": "FRA",
+        "country_name": "France",
+        "truth_tag": "MEASURED",
+        "air_m_ton_km": 4301.7,
+        "air_year": 2023,
+        "rail_m_ton_km": 35751.3,
+        "rail_year": 2021,
+        "port_teu": 5371045,
+        "port_teu_year": 2024
+      }
+    ]
+  }
 }

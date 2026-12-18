@@ -787,6 +787,178 @@ def compute_and_save_benchmarks(
                 "raw or road-km-normalized crash counts cannot be treated as true crash risk."
             ),
         }
+
+        # 10. Gate G5: Multimodal & Freight Expansion (Rail/Port/Air Spines + Intermodal Bottlenecks + Freight Reality)
+        mm_spines: list[dict[str, Any]] = []
+        mm_root = silo_dir / "multimodal"
+        if mm_root.exists():
+            spine_map = {m["region_id"]: m for m in spine_manifests}
+            for mp in sorted(mm_root.glob("*/manifest.json")):
+                mm = json.loads(mp.read_text(encoding="utf-8"))
+                rid = mm["region_id"]
+                sp_m = spine_map.get(rid) or {}
+                cov = sp_m.get("epistemic_coverage") or {}
+                ctrl_p = silo_dir / "spine" / rid / "controls.parquet"
+                snap_p = snapped_dir / f"{rid}_snapped_crashes.parquet"
+                hubs_p = mp.parent / "hubs.parquet"
+
+                lvl_xings = 0
+                crashes_in_lx_cells = 0
+                crashes_in_freight_hub_cells = 0
+                if ctrl_p.exists():
+                    lvl_xings = int(
+                        con.execute(
+                            f"SELECT COUNT(*) FROM '{ctrl_p.as_posix()}' WHERE control_type = 'level_crossing'"
+                        ).fetchone()[0]
+                        or 0
+                    )
+                if snap_p.exists() and ctrl_p.exists() and lvl_xings > 0:
+                    crashes_in_lx_cells = int(
+                        con.execute(
+                            f"""
+                            SELECT COUNT(*)
+                            FROM '{snap_p.as_posix()}' s
+                            JOIN (SELECT DISTINCT h3_r8 FROM '{ctrl_p.as_posix()}' WHERE control_type = 'level_crossing') c
+                              ON s.h3_r8 = c.h3_r8
+                            """
+                        ).fetchone()[0]
+                        or 0
+                    )
+                if snap_p.exists() and hubs_p.exists():
+                    crashes_in_freight_hub_cells = int(
+                        con.execute(
+                            f"""
+                            SELECT COUNT(*)
+                            FROM '{snap_p.as_posix()}' s
+                            JOIN (
+                                SELECT DISTINCT h3_r8 FROM '{hubs_p.as_posix()}'
+                                WHERE hub_type IN ('port_terminal', 'rail_freight_yard', 'logistics_warehouse', 'air_cargo_terminal')
+                            ) h ON s.h3_r8 = h.h3_r8
+                            """
+                        ).fetchone()[0]
+                        or 0
+                    )
+
+                mm_spines.append(
+                    {
+                        "region_id": rid,
+                        "total_rail_km": mm.get("total_rail_km", 0.0),
+                        "freight_candidate_rail_km": mm.get("freight_candidate_rail_km", 0.0),
+                        "electrified_rail_pct": mm.get("electrified_rail_pct", 0.0),
+                        "hub_count": mm.get("hub_count", 0),
+                        "hub_type_counts": mm.get("hub_type_counts", {}),
+                        "level_crossing_count": lvl_xings,
+                        "crashes_in_level_crossing_cells": crashes_in_lx_cells,
+                        "crashes_in_freight_hub_cells": crashes_in_freight_hub_cells,
+                        "freight_limit_coverage_pct": float(cov.get("freight_limits_measured_pct", 0.0)),
+                        "truth_tag": "MEASURED",
+                    }
+                )
+
+        freight_dir = silo_dir / "reality" / "freight"
+        us_freight_macro: list[dict[str, Any]] = []
+        ff_pq = freight_dir / "us_bts_fred_freight_indices.parquet"
+        if ff_pq.exists():
+            f_rows = con.execute(
+                f"SELECT series_id, mode, label, obs_month, value FROM '{ff_pq.as_posix()}' ORDER BY series_id, obs_month"
+            ).fetchall()
+            f_by_s: dict[str, list[tuple[str, str, str, float]]] = {}
+            for sid, md, lbl, ym, val in f_rows:
+                f_by_s.setdefault(str(sid), []).append((str(md), str(lbl), str(ym), float(val)))
+            for sid, pts in sorted(f_by_s.items()):
+                md, lbl, latest_ym, latest_v = pts[-1]
+                by_ym = {ym: v for _, _, ym, v in pts}
+                ly, lm = int(latest_ym[:4]), int(latest_ym[5:7])
+                def _chg(yrs: int) -> float | None:
+                    b = by_ym.get(f"{ly - yrs:04d}-{lm:02d}")
+                    return round(((latest_v / b) - 1.0) * 100.0, 2) if b and b > 0 else None
+                us_freight_macro.append(
+                    {
+                        "series_id": sid,
+                        "mode": md,
+                        "label": lbl,
+                        "latest_month": latest_ym,
+                        "latest_value": round(latest_v, 2),
+                        "yoy_pct": _chg(1),
+                        "cum_5yr_pct": _chg(5),
+                        "truth_tag": "MEASURED",
+                    }
+                )
+
+        na_border_gateways: list[dict[str, Any]] = []
+        bf_pq = freight_dir / "us_bts_border_freight.parquet"
+        if bf_pq.exists():
+            max_byr = int(con.execute(f"SELECT MAX(year) FROM '{bf_pq.as_posix()}' WHERE year > 0").fetchone()[0] or 2025)
+            # Pick most recent complete/substantial year
+            yr_cnts = con.execute(
+                f"SELECT year, COUNT(*) n FROM '{bf_pq.as_posix()}' WHERE year > 0 GROUP BY year ORDER BY year DESC LIMIT 3"
+            ).fetchall()
+            target_yr = max_byr
+            if len(yr_cnts) >= 2 and int(yr_cnts[0][1]) < int(yr_cnts[1][1]) * 0.5:
+                target_yr = int(yr_cnts[1][0])
+            for r in con.execute(
+                f"""
+                SELECT port_name, state, border,
+                       SUM(CASE WHEN measure = 'Trucks' THEN value ELSE 0 END) AS trucks,
+                       SUM(CASE WHEN measure = 'Truck Containers Loaded' THEN value ELSE 0 END) AS truck_loaded,
+                       SUM(CASE WHEN measure = 'Rail Containers Loaded' THEN value ELSE 0 END) AS rail_loaded,
+                       SUM(CASE WHEN measure = 'Trains' THEN value ELSE 0 END) AS trains
+                FROM '{bf_pq.as_posix()}'
+                WHERE year = {target_yr}
+                GROUP BY port_name, state, border
+                ORDER BY trucks + rail_loaded DESC
+                LIMIT 12
+                """
+            ).fetchall():
+                na_border_gateways.append(
+                    {
+                        "year": target_yr,
+                        "port_name": r[0],
+                        "state": r[1],
+                        "border": r[2],
+                        "trucks": int(r[3] or 0),
+                        "truck_containers_loaded": int(r[4] or 0),
+                        "rail_containers_loaded": int(r[5] or 0),
+                        "trains": int(r[6] or 0),
+                        "truth_tag": "MEASURED",
+                    }
+                )
+
+        global_8_freight: list[dict[str, Any]] = []
+        wb_pq = freight_dir / "global_worldbank_freight.parquet"
+        if wb_pq.exists():
+            wb_rows = con.execute(
+                f"""
+                WITH ranked AS (
+                    SELECT country_iso3, country_name, indicator_id, year, value,
+                           ROW_NUMBER() OVER (PARTITION BY country_iso3, indicator_id ORDER BY year DESC) AS rn
+                    FROM '{wb_pq.as_posix()}'
+                )
+                SELECT country_iso3, country_name, indicator_id, year, value
+                FROM ranked WHERE rn = 1
+                ORDER BY country_iso3, indicator_id
+                """
+            ).fetchall()
+            c_map: dict[str, dict[str, Any]] = {}
+            for iso, cname, ind, yr, val in wb_rows:
+                rec = c_map.setdefault(iso, {"country_iso3": iso, "country_name": cname, "truth_tag": "MEASURED"})
+                if ind == "IS.SHP.GOOD.TU":
+                    rec["port_teu"] = int(round(float(val)))
+                    rec["port_teu_year"] = int(yr)
+                elif ind == "IS.RRS.GOOD.MT.K6":
+                    rec["rail_m_ton_km"] = round(float(val), 1)
+                    rec["rail_year"] = int(yr)
+                elif ind == "IS.AIR.GOOD.MT.K1":
+                    rec["air_m_ton_km"] = round(float(val), 1)
+                    rec["air_year"] = int(yr)
+            global_8_freight = sorted(c_map.values(), key=lambda x: x.get("port_teu", 0), reverse=True)
+
+        multimodal_freight = {
+            "multimodal_spines": mm_spines,
+            "us_freight_macro_trends": us_freight_macro,
+            "na_border_freight_gateways": na_border_gateways,
+            "global_8_country_freight": global_8_freight,
+        }
     finally:
         con.close()
 
@@ -804,6 +976,7 @@ def compute_and_save_benchmarks(
         "snapped_city_profiles": snapped_city_profiles,
         "uk_vru_lethality": uk_vru_lethality,
         "data_scarcity_tax": data_scarcity_tax,
+        "multimodal_freight": multimodal_freight,
         "municipal_hotspots": municipal_hotspots,
         "h3_overlaps": h3_overlaps,
     }

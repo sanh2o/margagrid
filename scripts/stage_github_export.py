@@ -81,6 +81,9 @@ PUBLIC_README = """# MargaGrid
 3. **Layer 2/3 — Canonical Metro Packs & WIP-Capped Intelligence Lenses (`metro_packs.py`, `lenses/`):**
    - **Lens #1 (`urban_av_sim_v2`):** Deterministic BPR + V2I signal delay + nonlinear $p^2$ AV platooning + curb-bay + induced-demand counterfactual solver calibrated on canonical Metro Packs (explicitly separating `MEASURED` Layer-0/1 geometry from `ASSUMED` policy levers).
    - **Lens #2 (`actuarial_gap_lab`):** Strictly public-data (Constitution Art. 9) Hauer power-law SPF Poisson ridge-IRLS GLM + 5-fold CV + 90% split-conformal prediction intervals + adjacent H3-r8 cross-border permutation audit + UK DfT `RAS4001` GBP crash valuation + OpenML `freMTPL2` (CC0, 678k policies) frequency × severity benchmark + US BLS/FRED & UK ONS motor insurance inflation ledger.
+4. **Gate G5 — Multimodal & Freight Expansion (`multimodal_compiler.py`, `freight_ingest.py`, `g5_pipeline.py`):**
+   - Single-pass C++ `KeyFilter` extraction of rail, freight yards, ports, ferry terminals, airports, and logistics hubs onto canonical `h3_r8` keys (`SPINE_CONTRACT.md` v1.1).
+   - Open Layer-1 freight & intermodal reality ledger: US BTS/FRED 6-series monthly intermodal indices, US BTS Land Port-of-Entry truck/rail crossings (`keg4-3bc2`), World Bank 8-country port TEU / rail / air freight benchmarks, and rail-road level-crossing conflict analytics.
 
 ## Quick Start
 
@@ -106,6 +109,7 @@ All raw data is fetched directly from official upstream open portals at runtime 
 - **United Kingdom:** UK Department for Transport STATS19, AADF Road Traffic Counts, and `RAS4001` Value of Prevention; UK Office for National Statistics MM23 (`L7JE`) — Open Government Licence v3.0.
 - **Canada:** City of Toronto Open Data (Toronto Police Service KSI) — Open Government Licence – Toronto.
 - **Europe:** Open Data BCN (Guàrdia Urbana Barcelona, CC-BY 4.0); France ONISR BAAC / `data.gouv.fr` (Licence Ouverte v2.0); Germany Statistische Ämter Unfallatlas (Datenlizenz Deutschland – Namensnennung 2.0); OpenML `freMTPL2freq` (ID 41214) & `freMTPL2sev` (ID 41215) (CC0 Public Domain).
+- **Multimodal & Global Freight:** US Bureau of Transportation Statistics Border Crossing Data & Freight TSI (Public Domain); World Bank Open Data WDI (`IS.SHP.GOOD.TU`, `IS.RRS.GOOD.MT.K6`, `IS.AIR.GOOD.MT.K1`, CC-BY 4.0).
 
 ## License
 
@@ -137,8 +141,16 @@ def stage_public_repo(stage_dir: Path) -> dict[str, Any]:
     silo_dir = load_policy(main_dir / "config" / "silo_policy.yaml").local_silo_dir
 
     if stage_dir.exists():
-        shutil.rmtree(stage_dir)
-    stage_dir.mkdir(parents=True, exist_ok=True)
+        # Preserve existing .git directory when refreshing an already-published staged repo
+        for child in list(stage_dir.iterdir()):
+            if child.name == ".git":
+                continue
+            if child.is_dir():
+                shutil.rmtree(child)
+            else:
+                child.unlink()
+    else:
+        stage_dir.mkdir(parents=True, exist_ok=True)
 
     # Required top-level files
     (stage_dir / "README.md").write_text(PUBLIC_README.strip() + "\n", encoding="utf-8")
@@ -188,6 +200,7 @@ def stage_public_repo(stage_dir: Path) -> dict[str, Any]:
                 }
                 for s in b.get("snapped_city_profiles", [])
             ],
+            "multimodal_freight": b.get("multimodal_freight", {}),
         }
         (examples_dir / "sample_benchmarks_summary.json").write_text(
             _sanitize_text(json.dumps(demo, indent=2) + "\n"), encoding="utf-8"
