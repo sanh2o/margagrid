@@ -1,0 +1,29 @@
+region_id: us_san_francisco
+name: "San Francisco — US Metro + National FARS/CRSS Benchmark"
+geography: "North America (United States)"
+status: "G0_baseline"
+dimensions:
+  osm_completeness: available_high_res
+  traffic_counts: available_high_res
+  speed_truth: available_high_res
+  crash_geocoding: available_high_res
+  vehicle_mix: available_high_res
+  transit_gtfs: available_high_res
+  dem_buildings: available_high_res
+  insurance_tariff_transparency: available_high_res
+notes:
+  - "US FARS provides point-geocoded fatal crashes nationwide (G0 ingested 2024); US CRSS provides survey-weighted vehicle-mix & injury severity nationwide."
+  - "SFMTA/DataSF injury crashes (ubvf-ztfx) and SFCTA CMP arterial speeds accessible from orch; NHTSA CrashAPI returns 403 so bulk CSV ZIPs are used instead."
+  - "California Department of Insurance (CDI) publishes public territorial rate/loss filings."
+epistemic_triad:
+  have_measured:
+    - "OSM road geometry, signals, stop/give_way signs, private/access tags, and pedestrian Market St ways"
+    - "US FARS 2024 point-geocoded fatal crashes + vehicle mix; US CRSS 2024 survey-weighted injury/vehicle sample"
+    - "SFCTA CMP arterial speeds, DataSF injury crashes/curb parking, and CA CDI territorial filings"
+  estimating_via_proxy:
+    - "Omitted local street maxspeed/lanes filled via US MUTCD/SF defaults (*_truth=ESTIMATED)"
+    - "Non-freeway link AADT and internal O-D demand estimated from LEHD/building floor area until PeMS/SFMTA counts ingest"
+  would_love_to_have:
+    - "Complete SFMTA intersection signal timing plans, pedestrian scramble phases, and bus priority triggers"
+    - "Curb double-parking / TNC pickup-dropoff dwell frequency per blockface"
+    - "1m DEM slope/grade joined to every steep SF edge (for braking/energy/heavy-vehicle PCE)"

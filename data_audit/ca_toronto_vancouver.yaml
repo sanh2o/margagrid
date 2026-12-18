@@ -1,0 +1,28 @@
+region_id: ca_toronto_vancouver
+name: "Canada — Toronto & Vancouver Metro Benchmarks"
+geography: "North America (Canada)"
+status: "G1_spine"
+dimensions:
+  osm_completeness: available_high_res
+  traffic_counts: available_coarse
+  speed_truth: available_coarse
+  crash_geocoding: available_coarse
+  vehicle_mix: available_coarse
+  transit_gtfs: available_high_res
+  dem_buildings: available_high_res
+  insurance_tariff_transparency: available_high_res
+notes:
+  - "Toronto Open Data & Vancouver Open Data publish intersection TMC counts, KSI collision subsets, and transit GTFS."
+  - "Ontario FSRA auto insurance territorial rate filings and BC ICBC basic/optional rate structures are publicly documented."
+epistemic_triad:
+  have_measured:
+    - "OSM metro road spines, signals, stop/give_way, crossings, and private/access tags (Toronto + Vancouver)"
+    - "StatCan/NRCan administrative & census road baselines (via sibling TeraCanada/CanadaLogisticsSim) + TTC/TransLink GTFS"
+    - "Ontario FSRA territorial filings and BC ICBC public rate schedules"
+  estimating_via_proxy:
+    - "Omitted residential speed/lane tags filled via Canadian TAC defaults (*_truth=ESTIMATED)"
+    - "Link-level continuous AADT between municipal TMC intersection counts"
+  would_love_to_have:
+    - "Unified national point-geocoded open crash feed (NCDB microdata is aggregated/restricted)"
+    - "Continuous province-wide 5-minute arterial loop detector telemetry"
+    - "Winter snow/ice road-maintenance plow state per edge"

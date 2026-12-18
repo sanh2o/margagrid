@@ -1,0 +1,1044 @@
+(function () {
+  "use strict";
+
+  const state = {
+    overview: null,
+    selectedSpine: null,
+    selectedReality: null,
+  };
+
+  function esc(val) {
+    return String(val == null ? "" : val)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function fmtNum(n) {
+    return Number(n || 0).toLocaleString("en-US");
+  }
+
+  function setError(msg) {
+    const el = document.getElementById("error-banner");
+    if (!msg) {
+      el.classList.add("hidden");
+      el.textContent = "";
+      return;
+    }
+    el.textContent = msg;
+    el.classList.remove("hidden");
+  }
+
+  function activateTab(tabName) {
+    const tabs = document.querySelectorAll(".tab");
+    const panels = document.querySelectorAll(".panel");
+    let matched = false;
+    tabs.forEach((b) => {
+      const isMatch = b.dataset.tab === tabName;
+      b.classList.toggle("active", isMatch);
+      if (isMatch) matched = true;
+    });
+    if (!matched) tabName = "overview";
+    tabs.forEach((b) => b.classList.toggle("active", b.dataset.tab === tabName));
+    panels.forEach((p) => p.classList.toggle("active", p.id === `tab-${tabName}`));
+  }
+
+  function scoreBadge(val) {
+    const map = {
+      available_high_res: ["pill-teal", "High-Res"],
+      available_coarse: ["pill-indigo", "Coarse"],
+      proxy_only: ["pill-amber", "Proxy Only"],
+      missing: ["pill-terra", "Missing"],
+      restricted: ["pill-terra", "Restricted"],
+    };
+    const [cls, label] = map[val] || ["pill-amber", val || "unknown"];
+    return `<span class="pill ${cls}">${esc(label)}</span>`;
+  }
+
+  function renderHBarSvg(rows, labelKey, valKey, unit, fillColor) {
+    if (!rows || !rows.length) return `<p class="muted">No records.</p>`;
+    const maxVal = Math.max(...rows.map((r) => Number(r[valKey] || 0)), 1);
+    const barH = 22;
+    const gap = 6;
+    const width = 520;
+    const labelW = 140;
+    const chartW = 285;
+    const height = rows.length * (barH + gap) + 8;
+    const items = rows.map((r, i) => {
+      const y = i * (barH + gap) + 4;
+      const val = Number(r[valKey] || 0);
+      const w = Math.max(2, (val / maxVal) * chartW);
+      return `
+        <text x="${labelW - 8}" y="${y + 15}" text-anchor="end" font-size="11.5" font-family="ui-monospace, monospace" fill="#1F272D">${esc(r[labelKey])}</text>
+        <rect x="${labelW}" y="${y + 3}" width="${w.toFixed(1)}" height="${barH - 6}" rx="3" fill="${fillColor}"/>
+        <text x="${labelW + w + 6}" y="${y + 15}" font-size="11.5" font-family="ui-monospace, monospace" fill="#4C5760">${fmtNum(val)}${unit ? " " + esc(unit) : ""}</text>
+      `;
+    }).join("");
+    return `<svg viewBox="0 0 ${width} ${height}" width="100%" role="img">${items}</svg>`;
+  }
+
+  function renderHourlySvg(hourly) {
+    if (!hourly || !hourly.length) return `<p class="muted">No hourly timestamps available.</p>`;
+    const byHour = Array.from({ length: 24 }, (_, h) => {
+      const found = hourly.find((x) => x.hour === h);
+      return found ? Number(found.count) : 0;
+    });
+    const maxVal = Math.max(...byHour, 1);
+    const w = 520;
+    const h = 150;
+    const padL = 36;
+    const padB = 24;
+    const barW = (w - padL - 12) / 24;
+    const bars = byHour.map((v, hr) => {
+      const bh = (v / maxVal) * (h - padB - 14);
+      const x = padL + hr * barW + 1.5;
+      const y = h - padB - bh;
+      const label = hr % 3 === 0 ? `<text x="${x + barW / 2 - 2}" y="${h - 6}" text-anchor="middle" font-size="10" font-family="ui-monospace, monospace" fill="#4C5760">${String(hr).padStart(2, "0")}</text>` : "";
+      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(4, barW - 3).toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="#C0553A"><title>${hr}:00 — ${fmtNum(v)} crashes</title></rect>${label}`;
+    }).join("");
+    return `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img">${bars}</svg>`;
+  }
+
+  function renderOverview(ov) {
+    const p = ov.policy;
+    const c = ov.counts;
+
+    document.getElementById("gate-pill").textContent = `Active Gate: ${ov.active_gate}`;
+    const siloPill = document.getElementById("silo-pill");
+    siloPill.textContent = `Silo: ${p.silo_used_mb} MB / ${p.silo_cap_gb} GB`;
+    siloPill.className = `pill ${p.silo_ok && p.disk_ok ? "pill-teal" : "pill-terra"}`;
+    document.getElementById("footer-ts").textContent = `Last scan: ${ov.generated_at}`;
+
+    const kpis = [
+      ["Layer-0 Spines", fmtNum(c.spines), `${fmtNum(c.total_edges)} edges · ${fmtNum(c.total_road_km)} km`],
+      ["Layer-1 Reality", fmtNum(c.reality_datasets), `${fmtNum(c.total_crash_rows)} empirical records`],
+      ["Active Lenses (WIP)", `${c.lenses} / ${p.max_active_lenses}`, `${c.metros} Metro Packs built`],
+      ["Locked Sources", fmtNum(c.sources), `${c.audits} region scarcity ledgers`],
+      ["Disk Free (/)", `${p.disk_free_gb} GB`, `Floor ${p.disk_floor_gb} GB (${p.disk_ok ? "OK" : "BELOW FLOOR"})`],
+      ["Backlog Ideas", fmtNum(c.ideas), "Parked until WIP slot opens"],
+    ];
+    document.getElementById("kpi-grid").innerHTML = kpis.map(([lbl, val, sub]) => `
+      <div class="kpi">
+        <div class="kpi-label">${esc(lbl)}</div>
+        <div class="kpi-val">${esc(val)}</div>
+        <div class="kpi-sub">${esc(sub)}</div>
+      </div>
+    `).join("");
+
+    const siloPct = Math.min(100, (p.silo_used_mb / (p.silo_cap_gb * 1024)) * 100);
+    const scratchPct = Math.min(100, (p.scratch_used_mb / (p.scratch_cap_gb * 1024)) * 100);
+    const diskUsedPct = Math.min(100, ((p.disk_total_gb - p.disk_free_gb) / Math.max(p.disk_total_gb, 1)) * 100);
+    const lensPct = Math.min(100, (p.active_lens_count / Math.max(p.max_active_lenses, 1)) * 100);
+
+    document.getElementById("guardrails-body").innerHTML = `
+      <div class="meter">
+        <div class="meter-head"><span>Tier-0 Local Silo (<code>${esc(p.silo_dir)}</code>)</span><span class="mono">${p.silo_used_mb} MB / ${p.silo_cap_gb} GB</span></div>
+        <div class="meter-track"><div class="meter-fill ${siloPct > 85 ? "danger" : ""}" style="width:${Math.max(1.5, siloPct).toFixed(1)}%"></div></div>
+      </div>
+      <div class="meter">
+        <div class="meter-head"><span>Ephemeral Scratch (<code>_scratch/</code>)</span><span class="mono">${p.scratch_used_mb} MB / ${p.scratch_cap_gb} GB</span></div>
+        <div class="meter-track"><div class="meter-fill ${scratchPct > 80 ? "warn" : "sage"}" style="width:${Math.max(0.5, scratchPct).toFixed(1)}%"></div></div>
+      </div>
+      <div class="meter">
+        <div class="meter-head"><span>Host Disk Utilization (Floor ${p.disk_floor_gb} GB free)</span><span class="mono">${p.disk_free_gb} GB free / ${p.disk_total_gb} GB</span></div>
+        <div class="meter-track"><div class="meter-fill ${p.disk_ok ? "" : "danger"}" style="width:${diskUsedPct.toFixed(1)}%"></div></div>
+      </div>
+      <div class="meter">
+        <div class="meter-head"><span>Intelligence Lens WIP Cap</span><span class="mono">${p.active_lens_count} / ${p.max_active_lenses} active</span></div>
+        <div class="meter-track"><div class="meter-fill sage" style="width:${lensPct.toFixed(1)}%"></div></div>
+      </div>
+      <p class="muted">Tier-1 Cloud Lake: <code>${esc(p.drive_remote)}</code></p>
+    `;
+
+    document.getElementById("gates-body").innerHTML = (ov.gates || []).map((g) => {
+      const cls = g.status === "approved" ? "pill-sage" : "pill-amber";
+      const unlocks = (g.unlocks || []).map((u) => esc(u)).join(" · ");
+      return `
+        <div class="gate-row">
+          <div>
+            <strong>${esc(g.gate_id)} — ${esc(g.name)}</strong>
+            <div class="muted">${unlocks}</div>
+          </div>
+          <span class="pill ${cls}">${esc(g.status)}${g.approved_at ? " (" + esc(g.approved_at) + ")" : ""}</span>
+        </div>
+      `;
+    }).join("");
+
+    const links = ov.links || [];
+    document.getElementById("links-body").innerHTML = links.length
+      ? `<table><thead><tr><th>Link Name</th><th>Target Path</th><th>Size</th><th>Status</th></tr></thead><tbody>` +
+        links.map((l) => `<tr><td class="mono">${esc(l.name)}</td><td class="mono">${esc(l.target)}</td><td class="mono">${fmtNum(l.size_mb)} MB</td><td><span class="pill ${l.exists ? "pill-sage" : "pill-terra"}">${l.exists ? "Linked OK" : "Broken"}</span></td></tr>`).join("") +
+        `</tbody></table>`
+      : `<p class="muted">No external symlinks configured.</p>`;
+  }
+
+  function renderSpines(ov) {
+    const spines = ov.spines || [];
+    const grid = document.getElementById("spines-grid");
+    if (!spines.length) {
+      grid.innerHTML = `<div class="card"><p class="muted">No Layer-0 OSM spines compiled yet.</p></div>`;
+      return;
+    }
+    grid.innerHTML = spines.map((s) => {
+      const drivablePct = ((s.drivable_edge_count / Math.max(s.edge_count, 1)) * 100).toFixed(1);
+      const cov = s.epistemic_coverage || {};
+      const selected = state.selectedSpine === s.region_id ? "selected" : "";
+      return `
+        <article class="card card-clickable ${selected}" data-spine="${esc(s.region_id)}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <h3 style="margin:0;">${esc(s.region_id)}</h3>
+            <span class="pill pill-teal">${esc(s.truth_tag)}</span>
+          </div>
+          <p class="muted mono" style="margin:4px 0 10px;">${esc(s.source_pbf)} · ${s.parquet_mb} MB Parquet</p>
+          <div class="kpi-val" style="font-size:20px;">${fmtNum(s.total_road_km)} km</div>
+          <div class="muted">${fmtNum(s.edge_count)} edges (${drivablePct}% drivable) · ${fmtNum(s.control_count || s.signal_count)} controls/signs</div>
+          <div class="mono muted" style="margin-top:6px;">maxspeed meas: ${cov.maxspeed_measured_pct ?? "—"}% · lanes meas: ${cov.lanes_measured_pct ?? "—"}%</div>
+        </article>
+      `;
+    }).join("");
+
+    grid.querySelectorAll("[data-spine]").forEach((el) => {
+      el.addEventListener("click", () => loadSpineDetail(el.dataset.spine));
+    });
+  }
+
+  async function loadSpineDetail(regionId) {
+    state.selectedSpine = regionId;
+    renderSpines(state.overview);
+    const box = document.getElementById("spine-inspector");
+    box.classList.remove("hidden");
+    box.innerHTML = `<p class="muted">Querying DuckDB spine analytics for <code>${esc(regionId)}</code>…</p>`;
+    try {
+      const res = await fetch(`./api/spine/${encodeURIComponent(regionId)}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const d = await res.json();
+      const topClasses = (d.highway_classes || []).slice(0, 10);
+      const cells = d.top_crash_cells || [];
+      const eb = d.epistemic_breakdown || {};
+      const ep = d.manifest.epistemic_profile || {};
+      const cov = d.manifest.epistemic_coverage || {};
+      const ctrls = eb.controls_per_100km || [];
+      box.innerHTML = `
+        <div class="inspector-head">
+          <div>
+            <span class="kicker">LIVE DUCKDB SPINE INSPECTOR</span>
+            <h3 style="margin:2px 0 0;">${esc(regionId)} — Network Geometry, Epistemic Truth &amp; Crash Hotspots</h3>
+          </div>
+          <span class="mono muted">SHA-256 ${esc((d.manifest.source_sha256 || "").slice(0, 12))}…</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+          <span class="pill pill-teal">maxspeed MEASURED: ${cov.maxspeed_measured_pct ?? 0}% (${fmtNum(eb.maxspeed_measured_km)} km)</span>
+          <span class="pill pill-amber">maxspeed ESTIMATED: ${fmtNum(eb.maxspeed_estimated_km)} km</span>
+          <span class="pill pill-teal">lanes MEASURED: ${cov.lanes_measured_pct ?? 0}% (${fmtNum(eb.lanes_measured_km)} km)</span>
+          <span class="pill pill-indigo">private ways: ${fmtNum(d.manifest.private_edge_count || 0)} (${fmtNum(eb.private_road_km)} km)</span>
+          <span class="pill pill-sage">lit=yes: ${fmtNum(eb.lit_yes_km)} km · lit=? : ${fmtNum(eb.lit_unknown_km)} km</span>
+        </div>
+        <div class="triad-box">
+          <div class="triad-col have">
+            <span class="pill pill-teal">Have (MEASURED)</span>
+            <ul class="triad-list">${(ep.have_measured || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+          </div>
+          <div class="triad-col est">
+            <span class="pill pill-amber">Estimating (ESTIMATED)</span>
+            <ul class="triad-list">${(ep.estimated_inferred || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+          </div>
+          <div class="triad-col ideal">
+            <span class="pill pill-terra">Would Love to Have</span>
+            <ul class="triad-list">${(ep.would_love_to_have || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+          </div>
+        </div>
+        <div class="split-2">
+          <div class="chart-box">
+            <h3>Road Length by Highway Class (km)</h3>
+            ${renderHBarSvg(topClasses, "highway_class", "road_km", "km", "#1A6B6D")}
+          </div>
+          <div class="chart-box">
+            <h3>Controls &amp; Signs Mapped in OSM (Total Count)</h3>
+            ${ctrls.length ? renderHBarSvg(ctrls, "control_type", "count", "", "#4B7957") : renderHBarSvg(d.speed_bands, "band", "road_km", "km", "#445B7E")}
+          </div>
+        </div>
+        <div class="chart-box" style="margin-top:12px;">
+          <h3>Posted vs. Default Speed Bands (km)</h3>
+          ${renderHBarSvg(d.speed_bands, "band", "road_km", "km", "#445B7E")}
+        </div>
+        <h3 style="margin-top:14px;">Top H3-r8 Cells with Overlapping Layer-1 Crashes (Normalized by Road km)</h3>
+        ${cells.length ? `
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Dataset</th><th>H3 r8 Cell</th><th>Sample Street</th><th>Events</th><th>Fatal</th><th>Road km</th><th>Events / Road km (ESTIMATED proxy)</th></tr></thead>
+              <tbody>
+                ${cells.map((c) => `<tr><td class="mono">${esc(c.dataset_id)}</td><td class="mono">${esc(c.h3_r8)}</td><td>${esc(c.sample_road)}</td><td class="mono">${fmtNum(c.events)}</td><td class="mono">${fmtNum(c.fatal_events)}</td><td class="mono">${c.road_km}</td><td class="mono">${c.events_per_road_km}</td></tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+        ` : `<p class="muted">No overlapping geocoded Layer-1 crash cells for this spine yet.</p>`}
+      `;
+    } catch (err) {
+      box.innerHTML = `<p class="banner banner-terra">Failed to load spine detail: ${esc(err.message)}</p>`;
+    }
+  }
+
+  function renderReality(ov) {
+    const items = ov.reality || [];
+    const grid = document.getElementById("reality-grid");
+    grid.innerHTML = items.map((r) => {
+      const selected = state.selectedReality === r.dataset_id ? "selected" : "";
+      const coordPct = r.row_count ? ((r.valid_coord_count / r.row_count) * 100).toFixed(1) : "0.0";
+      return `
+        <article class="card card-clickable ${selected}" data-reality="${esc(r.dataset_id)}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <h3 style="margin:0;">${esc(r.dataset_id)}</h3>
+            <span class="pill pill-terra">${esc(r.category || "crashes")}</span>
+          </div>
+          <p class="muted mono" style="margin:4px 0 10px;">${esc(r.country)} · ${esc(r.year)} · ${r.parquet_mb} MB Parquet</p>
+          <div class="kpi-val" style="font-size:20px;">${fmtNum(r.row_count)} rows</div>
+          <div class="muted">${fmtNum(r.valid_coord_count)} geocoded (${coordPct}%) · ${fmtNum(r.vehicle_row_count)} vehicle rows</div>
+        </article>
+      `;
+    }).join("");
+
+    grid.querySelectorAll("[data-reality]").forEach((el) => {
+      el.addEventListener("click", () => loadRealityDetail(el.dataset.reality));
+    });
+
+    const overlaps = ov.h3_overlaps || [];
+    document.getElementById("overlap-matrix").innerHTML = overlaps.length
+      ? `<table><thead><tr><th>Layer-0 Spine</th><th>Layer-1 Dataset</th><th>Matched Events</th><th>Distinct H3-r8 Cells</th></tr></thead><tbody>` +
+        overlaps.map((o) => `<tr><td class="mono">${esc(o.spine_id)}</td><td class="mono">${esc(o.dataset_id)}</td><td class="mono">${fmtNum(o.matched_events)}</td><td class="mono">${fmtNum(o.matched_h3_cells)}</td></tr>`).join("") +
+        `</tbody></table>`
+      : `<p class="muted">No geocoded cross-layer overlaps yet.</p>`;
+  }
+
+  async function loadRealityDetail(datasetId) {
+    state.selectedReality = datasetId;
+    renderReality(state.overview);
+    const box = document.getElementById("reality-inspector");
+    box.classList.remove("hidden");
+    box.innerHTML = `<p class="muted">Querying DuckDB reality analytics for <code>${esc(datasetId)}</code>…</p>`;
+    try {
+      const res = await fetch(`./api/reality/${encodeURIComponent(datasetId)}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const d = await res.json();
+      box.innerHTML = `
+        <div class="inspector-head">
+          <div>
+            <span class="kicker">LIVE DUCKDB REALITY INSPECTOR</span>
+            <h3 style="margin:2px 0 0;">${esc(datasetId)} — Temporal &amp; Vehicle-Mix Breakdown</h3>
+          </div>
+          <span class="mono muted">${esc(d.manifest.geocoding_level)}</span>
+        </div>
+        <div class="split-2">
+          <div class="chart-box">
+            <h3>24-Hour Crash Distribution (Local Hour)</h3>
+            ${renderHourlySvg(d.hourly)}
+          </div>
+          <div class="chart-box">
+            <h3>Severity Breakdown</h3>
+            ${renderHBarSvg(d.severity, "label", "count", "", "#B58129")}
+          </div>
+        </div>
+        ${(d.top_vehicle_makes || []).length ? `
+          <div class="chart-box" style="margin-top:12px;">
+            <h3>Top Involved Vehicle Makes (from paired vehicle Parquet)</h3>
+            ${renderHBarSvg(d.top_vehicle_makes, "make", "count", "", "#445B7E")}
+          </div>
+        ` : ""}
+      `;
+    } catch (err) {
+      box.innerHTML = `<p class="banner banner-terra">Failed to load reality detail: ${esc(err.message)}</p>`;
+    }
+  }
+
+  function renderAudits(ov) {
+    const spines = ov.spines || [];
+    const osmEl = document.getElementById("osm-epistemic-table");
+    if (spines.length) {
+      osmEl.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Spine Region</th>
+              <th>Road km</th>
+              <th>maxspeed MEASURED</th>
+              <th>lanes MEASURED</th>
+              <th>lit tagged</th>
+              <th>surface tagged</th>
+              <th>turn:lanes</th>
+              <th>freight limits</th>
+              <th>private edges</th>
+              <th>signals / 100km</th>
+              <th>stop+yield / 100km</th>
+              <th>crossings / 100km</th>
+              <th>calming / 100km</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${spines.map((s) => {
+              const cov = s.epistemic_coverage || {};
+              const cc = s.control_type_counts || {};
+              const km = Math.max(Number(s.total_road_km || 0), 0.1);
+              const per100 = (n) => ((Number(n || 0) / km) * 100).toFixed(1);
+              return `
+                <tr>
+                  <td class="mono"><strong>${esc(s.region_id)}</strong></td>
+                  <td class="mono">${fmtNum(s.total_road_km)}</td>
+                  <td class="mono">${cov.maxspeed_measured_pct ?? 0}%</td>
+                  <td class="mono">${cov.lanes_measured_pct ?? 0}%</td>
+                  <td class="mono">${cov.lit_measured_pct ?? 0}%</td>
+                  <td class="mono">${cov.surface_measured_pct ?? 0}%</td>
+                  <td class="mono">${cov.turn_lanes_measured_pct ?? 0}%</td>
+                  <td class="mono">${cov.freight_limits_measured_pct ?? 0}%</td>
+                  <td class="mono">${fmtNum(s.private_edge_count || 0)}</td>
+                  <td class="mono">${per100(cc.traffic_signals || s.signal_count)}</td>
+                  <td class="mono">${per100((cc.stop || 0) + (cc.give_way || 0))}</td>
+                  <td class="mono">${per100(cc.crossing || 0)}</td>
+                  <td class="mono">${per100(cc.traffic_calming || 0)}</td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+    } else {
+      osmEl.innerHTML = `<p class="muted">No compiled OSM spines found.</p>`;
+    }
+
+    const audits = ov.data_audits || [];
+    const dims = ov.audit_dimensions || [];
+    if (!audits.length) {
+      document.getElementById("audit-matrix").innerHTML = `<p class="muted">No data_audit/*.yaml files found.</p>`;
+      document.getElementById("triad-grid").innerHTML = "";
+      return;
+    }
+    const headers = audits.map((a) => `<th>${esc(a.region_id)}<br><span class="muted">${esc(a.geography)}</span></th>`).join("");
+    const rows = dims.map((dim) => {
+      const cells = audits.map((a) => `<td>${scoreBadge((a.dimensions || {})[dim])}</td>`).join("");
+      return `<tr><td class="mono">${esc(dim)}</td>${cells}</tr>`;
+    }).join("");
+    document.getElementById("audit-matrix").innerHTML = `
+      <table>
+        <thead><tr><th>Dimension</th>${headers}</tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    `;
+
+    document.getElementById("triad-grid").innerHTML = audits.map((a) => {
+      const t = a.epistemic_triad || {};
+      return `
+        <article class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+            <h3 style="margin:0;">${esc(a.region_id)}</h3>
+            <span class="mono muted">${esc(a.geography)}</span>
+          </div>
+          <span class="pill pill-teal">Have (MEASURED)</span>
+          <ul class="triad-list">${(t.have_measured || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+          <span class="pill pill-amber">Estimating (Proxy / Default)</span>
+          <ul class="triad-list">${(t.estimating_via_proxy || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+          <span class="pill pill-terra">Would Love to Have</span>
+          <ul class="triad-list">${(t.would_love_to_have || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+        </article>
+      `;
+    }).join("");
+  }
+
+  function renderGovernance(ov) {
+    const sources = ov.sources || [];
+    document.getElementById("sources-table").innerHTML = `
+      <table>
+        <thead><tr><th>Source ID</th><th>Region</th><th>Truth</th><th>SHA-256</th><th>Drive Archive / Link</th><th>License</th></tr></thead>
+        <tbody>
+          ${sources.map((s) => `
+            <tr>
+              <td class="mono">${esc(s.source_id)}</td>
+              <td class="mono">${esc(s.region)}</td>
+              <td><span class="pill pill-teal">${esc(s.truth_tag)}</span></td>
+              <td class="mono">${s.sha256 ? esc(s.sha256.slice(0, 12)) + "…" : "external-link"}</td>
+              <td class="mono">${esc(s.drive_raw_path || s.symlink_path || s.url)}</td>
+              <td>${esc(s.license)}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    `;
+
+    const ideas = ov.ideas_backlog || [];
+    document.getElementById("backlog-list").innerHTML = ideas.map((idea) => `
+      <div class="backlog-item">
+        <h4>${esc(idea.title)}</h4>
+        <div class="muted">${esc(idea.question || "")}</div>
+        <div class="mono muted" style="margin-top:4px;">Gate: ${esc(idea.target_gate || "TBD")} · Budget: ${esc(idea.compute___disk_estimate || "TBD")}</div>
+      </div>
+    `).join("");
+
+    const articles = ov.constitution_articles || [];
+    document.getElementById("constitution-list").innerHTML = articles.map((art) => `
+      <div class="article-item">
+        <h4>${esc(art.title)}</h4>
+        <div class="muted">${esc(art.summary)}</div>
+      </div>
+    `).join("");
+  }
+
+  function renderBenchmarks(ov) {
+    const b = ov.benchmarks || {};
+    const regEl = document.getElementById("bench-regional");
+    if (!b.regional_scarcity || !b.regional_scarcity.length) {
+      regEl.innerHTML = `<p class="muted">Benchmarks not generated yet (pending pipeline run).</p>`;
+      return;
+    }
+
+    regEl.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>Continent / Region</th>
+            <th>Spines</th>
+            <th>Edges</th>
+            <th>Road km</th>
+            <th>maxspeed MEASURED</th>
+            <th>lanes MEASURED</th>
+            <th>lit tagged</th>
+            <th>surface tagged</th>
+            <th>turn:lanes</th>
+            <th>controls / 100km</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${b.regional_scarcity.map((r) => `
+            <tr>
+              <td><strong>${esc(r.geography)}</strong></td>
+              <td class="mono">${fmtNum(r.spines)}</td>
+              <td class="mono">${fmtNum(r.total_edges)}</td>
+              <td class="mono">${fmtNum(r.total_road_km)}</td>
+              <td class="mono">${r.avg_maxspeed_measured_pct}%</td>
+              <td class="mono">${r.avg_lanes_measured_pct}%</td>
+              <td class="mono">${r.avg_lit_measured_pct}%</td>
+              <td class="mono">${r.avg_surface_measured_pct}%</td>
+              <td class="mono">${r.avg_turn_lanes_measured_pct}%</td>
+              <td class="mono">${r.avg_controls_per_100km}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    `;
+
+    document.getElementById("bench-fars-annual").innerHTML = renderHBarSvg(
+      (b.us_fars_annual || []).map((x) => ({ label: String(x.year), val: x.fatalities })),
+      "label", "val", "fatalities", "#C0553A"
+    );
+    document.getElementById("bench-fars-lighting").innerHTML = renderHBarSvg(
+      b.us_fars_lighting || [],
+      "condition", "crashes", "crashes", "#445B7E"
+    );
+    document.getElementById("bench-london-mix").innerHTML = renderHBarSvg(
+      b.london_vehicle_mix || [],
+      "mode", "share_pct", "%", "#1A6B6D"
+    );
+
+    const tax = (b.data_scarcity_tax || {}).exposure_rank_distortion || [];
+    const taxNote = (b.data_scarcity_tax || {}).methodology_note || "";
+    document.getElementById("bench-scarcity-tax").innerHTML = tax.length ? `
+      <p class="muted" style="margin-top:0;">${esc(taxNote)}</p>
+      <table>
+        <thead>
+          <tr>
+            <th>City</th>
+            <th>Measured Exposure Source</th>
+            <th>Cells</th>
+            <th>Spearman ρ (Proxy vs. Measured)</th>
+            <th>Top-K Overlap</th>
+            <th>Proxy False-Positive Tax</th>
+            <th>Median Rank Shift</th>
+            <th>P90 Rank Shift</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${tax.map((t) => `
+            <tr>
+              <td><strong>${esc(t.city)}</strong></td>
+              <td>${esc(t.exposure_source)}</td>
+              <td class="mono">${fmtNum(t.cells_evaluated)}</td>
+              <td class="mono"><strong>${t.spearman_rho_proxy_vs_measured}</strong></td>
+              <td class="mono">${t.top_k_overlap_count}/${t.top_k} (${t.top_k_overlap_pct}%)</td>
+              <td class="mono"><span class="pill pill-terra">${t.proxy_false_positive_pct}%</span></td>
+              <td class="mono">${t.median_rank_shift} ranks (${t.median_rank_shift_pct_of_cells}%)</td>
+              <td class="mono">${t.p90_rank_shift} ranks</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    ` : `<p class="muted">Run Gate G2 pipeline to populate empirical Data-Scarcity Tax.</p>`;
+
+    const snapped = b.snapped_city_profiles || [];
+    document.getElementById("bench-snapped").innerHTML = snapped.length ? snapped.map((sp) => `
+      <div>
+        <h4>${esc(sp.spine_id)} <span class="pill pill-teal">${sp.matched_pct}% snapped</span></h4>
+        <p class="muted mono" style="margin:0 0 8px;">${fmtNum(sp.row_count)} crashes · median ${sp.median_snap_dist_m}m · P90 ${sp.p90_snap_dist_m}m · ${sp.within_30m_signal_pct}% within 30m of traffic signal</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Highway Class</th><th>Crashes</th><th>KSI/Fatal</th><th>Crashes/km</th><th>maxspeed MEASURED</th><th>&le;30m Signal</th></tr></thead>
+            <tbody>
+              ${(sp.highway_class_breakdown || []).slice(0, 8).map((r) => `
+                <tr>
+                  <td class="mono">${esc(r.highway_class)}</td>
+                  <td class="mono">${fmtNum(r.crashes)}</td>
+                  <td class="mono">${fmtNum(r.ksi_or_fatal)}</td>
+                  <td class="mono">${r.crashes_per_drivable_km ?? "—"}</td>
+                  <td class="mono">${r.maxspeed_measured_pct}%</td>
+                  <td class="mono">${r.signal_30m_pct}%</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `).join("") : `<p class="muted">No snapped city crash profiles built yet.</p>`;
+
+    const bodyRows = b.us_body_type_lethality || [];
+    document.getElementById("bench-us-body").innerHTML = bodyRows.length ? `
+      <table>
+        <thead><tr><th>Vehicle Body Class</th><th>FARS Fatal</th><th>FARS Share</th><th>CRSS Share</th><th>Fatal / CRSS Index</th></tr></thead>
+        <tbody>
+          ${bodyRows.map((r) => `
+            <tr>
+              <td><strong>${esc(r.body_class)}</strong></td>
+              <td class="mono">${fmtNum(r.fars_fatal_vehicles)}</td>
+              <td class="mono">${r.fars_share_pct}%</td>
+              <td class="mono">${r.crss_share_pct}%</td>
+              <td class="mono"><span class="pill ${r.fatal_to_crss_ratio >= 1.5 ? "pill-terra" : "pill-teal"}">${r.fatal_to_crss_ratio ?? "—"}×</span></td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    ` : `<p class="muted">Pending US body-type lethality table.</p>`;
+
+    const vruRows = b.uk_vru_lethality || [];
+    document.getElementById("bench-uk-vru").innerHTML = vruRows.length ? `
+      <table>
+        <thead><tr><th>Road User Group</th><th>UK Casualties</th><th>UK KSI</th><th>UK KSI Rate</th><th>UK Fatal Rate</th><th>London KSI Rate</th></tr></thead>
+        <tbody>
+          ${vruRows.map((r) => `
+            <tr>
+              <td><strong>${esc(r.vru_group)}</strong> ${r.is_vru ? `<span class="pill pill-amber">VRU</span>` : ""}</td>
+              <td class="mono">${fmtNum(r.uk_casualties)}</td>
+              <td class="mono">${fmtNum(r.uk_ksi)}</td>
+              <td class="mono"><strong>${r.uk_ksi_rate_pct}%</strong></td>
+              <td class="mono">${r.uk_fatality_rate_pct}%</td>
+              <td class="mono">${r.london_ksi_rate_pct != null ? r.london_ksi_rate_pct + "%" : "—"}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    ` : `<p class="muted">Pending UK STATS19 casualty tables.</p>`;
+
+    const makes = b.us_vehicle_mix_comparison || [];
+    document.getElementById("bench-us-makes").innerHTML = makes.length ? `
+      <table>
+        <thead><tr><th>Make</th><th>FARS Fatal</th><th>CRSS Weighted</th><th>FARS %</th><th>CRSS %</th><th>Ratio</th></tr></thead>
+        <tbody>
+          ${makes.map((m) => `<tr><td class="mono">${esc(m.make)}</td><td class="mono">${fmtNum(m.fars_fatal_vehicles)}</td><td class="mono">${fmtNum(m.crss_weighted_vehicles)}</td><td class="mono">${m.fars_share_pct ?? "—"}%</td><td class="mono">${m.crss_share_pct ?? "—"}%</td><td class="mono">${m.fatal_to_crss_ratio != null ? m.fatal_to_crss_ratio + "×" : "—"}</td></tr>`).join("")}
+        </tbody>
+      </table>
+    ` : `<p class="muted">Pending multi-year FARS/CRSS vehicle tables.</p>`;
+
+    const lrisk = b.london_exposure_risk || [];
+    document.getElementById("bench-london-risk").innerHTML = lrisk.length ? `
+      <table>
+        <thead><tr><th>H3-r8 Cell</th><th>Sample Road</th><th>Collisions</th><th>KSI (Fatal/Serious)</th><th>Measured Daily VKT</th><th>Collisions / 1M VKT</th><th>Truth</th></tr></thead>
+        <tbody>
+          ${lrisk.map((r) => `
+            <tr>
+              <td class="mono">${esc(r.h3_r8)}</td>
+              <td>${esc(r.sample_road)}</td>
+              <td class="mono">${fmtNum(r.collisions)}</td>
+              <td class="mono">${fmtNum(r.ksi)}</td>
+              <td class="mono">${fmtNum(r.daily_vkt_measured)}</td>
+              <td class="mono"><strong>${r.collisions_per_m_vkt}</strong></td>
+              <td><span class="pill pill-teal">${esc(r.exposure_truth)}</span></td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    ` : `<p class="muted">UK DfT AADF exposure Parquet not built yet.</p>`;
+
+    const nrisk = b.nyc_exposure_risk || [];
+    document.getElementById("bench-nyc-risk").innerHTML = nrisk.length ? `
+      <table>
+        <thead><tr><th>H3-r8 Cell</th><th>Counted Street (Borough)</th><th>Collisions</th><th>Injuries</th><th>Measured Daily Vol</th><th>Collisions / 1M Passes</th><th>Road-km Proxy</th><th>Truth</th></tr></thead>
+        <tbody>
+          ${nrisk.map((r) => `
+            <tr>
+              <td class="mono">${esc(r.h3_r8)}</td>
+              <td>${esc(r.sample_road)} <span class="muted">(${esc(r.borough)})</span></td>
+              <td class="mono">${fmtNum(r.collisions)}</td>
+              <td class="mono">${fmtNum(r.injuries)}</td>
+              <td class="mono">${fmtNum(r.avg_seg_daily_vol_measured)}</td>
+              <td class="mono"><strong>${r.collisions_per_m_veh_passes}</strong></td>
+              <td class="mono">${r.collisions_per_road_km_proxy}/km</td>
+              <td><span class="pill pill-teal">${esc(r.exposure_truth)}</span></td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    ` : `<p class="muted">NYC DOT measured volume exposure Parquet not built yet.</p>`;
+
+    const mh = b.municipal_hotspots || {};
+    const blocks = Object.entries(mh).map(([city, rows]) => `
+      <div>
+        <h4>${esc(city)}</h4>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>H3-r8</th><th>Sample Street</th><th>Crashes</th><th>Injuries</th><th>Crashes / km</th></tr></thead>
+            <tbody>
+              ${rows.map((r) => `<tr><td class="mono">${esc(r.h3_r8)}</td><td>${esc(r.sample_road)}</td><td class="mono">${fmtNum(r.crashes)}</td><td class="mono">${fmtNum(r.injuries)}</td><td class="mono">${r.crashes_per_road_km}</td></tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `).join("");
+    document.getElementById("bench-municipal").innerHTML = blocks || `<p class="muted">Municipal injury feeds pending.</p>`;
+  }
+
+  async function renderLenses(ov) {
+    const lenses = ov.lenses || [];
+    const metros = ov.metros || [];
+    const metrosEl = document.getElementById("metros-grid");
+    const box = document.getElementById("lenses-body");
+
+    if (metrosEl) {
+      metrosEl.innerHTML = metros.length ? metros.map((m) => `
+        <article class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <h3 style="margin:0;">${esc(m.metro_id)}</h3>
+            <span class="pill ${m.exposure_truth === "MEASURED" ? "pill-teal" : "pill-amber"}">${esc(m.exposure_truth || "PROXY")}</span>
+          </div>
+          <p class="muted" style="margin:4px 0 8px;">${esc(m.title || "")}</p>
+          <div class="mono" style="font-size:13px;line-height:1.6;">
+            H3-r8 Cells: <strong>${fmtNum(m.h3_cell_count)}</strong> (${fmtNum(m.measured_exposure_cells)} measured exp)<br>
+            Corridors: <strong>${fmtNum(m.corridor_count)}</strong> (${fmtNum(m.corridor_total_km)} km)<br>
+            Snapped Crashes: <strong>${fmtNum(m.snapped_crash_count)}</strong> (med ${m.snapping_median_m ?? "—"}m)<br>
+            OSM Measured: maxspeed ${m.maxspeed_measured_pct ?? 0}% · lanes ${m.lanes_measured_pct ?? 0}%
+          </div>
+        </article>
+      `).join("") : `<p class="muted">No Metro Packs compiled yet.</p>`;
+    }
+
+    if (!lenses.length) {
+      box.innerHTML = `
+        <article class="card">
+          <h3>0 / ${ov.policy.max_active_lenses} Intelligence Lenses Active (Gate ${esc(ov.active_gate || "G3")})</h3>
+          <p class="muted">Drop any <code>manifest.json</code> under <code>main/lenses/&lt;id&gt;/</code> and this tab will populate automatically.</p>
+        </article>
+      `;
+      return;
+    }
+
+    const details = await Promise.all(
+      lenses.map(async (l) => {
+        try {
+          const r = await fetch(`./api/lens/${encodeURIComponent(l.lens_id)}`);
+          if (!r.ok) return { manifest: l, results: null };
+          return await r.json();
+        } catch (_e) {
+          return { manifest: l, results: null };
+        }
+      })
+    );
+
+    const htmlParts = details.map(({ manifest: l, results: res }) => {
+      if (!res || res.status === "pending") {
+        return `<article class="card"><span class="pill pill-sage">Active Lens ${esc(l.wip_slot || "")}</span><h3>${esc(l.title || l.lens_id)}</h3><p class="muted">Results pending.</p></article>`;
+      }
+
+      if (l.lens_id === "urban_av_sim_v2") {
+        const ms = res.metro_summaries || [];
+        const corrByCity = res.top_corridor_impacts || {};
+        return `
+          <article class="card" style="margin-top:16px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div>
+                <span class="pill pill-sage">Active Lens ${esc(res.wip_slot || "1/2")}</span>
+                <span class="pill pill-teal">MEASURED Layer-0/1 Baseline</span>
+                <span class="pill pill-amber">ASSUMED Policy Levers</span>
+              </div>
+              <span class="mono muted">${fmtNum(res.scenario_count)} deterministic scenarios</span>
+            </div>
+            <h3 style="margin-top:8px;">${esc(res.title)}</h3>
+            <p class="muted">${esc(res.disclaimer || "")}</p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Metro Pack</th>
+                    <th>Corridors (km)</th>
+                    <th>Exposure</th>
+                    <th>Snapped Crashes</th>
+                    <th>Baseline Peak Speed</th>
+                    <th>50% AV + Curb Speed (Gain)</th>
+                    <th>50% Conflict Δ (ASSUMED)</th>
+                    <th>100% Platooned + Curb Speed</th>
+                    <th>Induced VKT Rebound</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${ms.map((m) => {
+                    const s50 = m.scen_50pct_balanced_curb || {};
+                    const s100 = m.scen_100pct_platooned_curb || {};
+                    return `
+                      <tr>
+                        <td class="mono"><strong>${esc(m.metro_id)}</strong></td>
+                        <td class="mono">${fmtNum(m.corridor_count)} (${fmtNum(m.corridor_total_km)} km)</td>
+                        <td><span class="pill ${m.exposure_truth === "MEASURED" ? "pill-teal" : "pill-amber"}">${esc(m.exposure_truth)}</span></td>
+                        <td class="mono">${fmtNum(m.baseline_snapped_crashes)} (${m.signal_crash_share_pct}% @ signal)</td>
+                        <td class="mono">${m.baseline_peak_speed_kph} km/h</td>
+                        <td class="mono"><strong>${s50.scenario_speed_kph ?? "—"} km/h</strong> (+${s50.speed_gain_pct ?? 0}%)</td>
+                        <td class="mono">${s50.anchored_conflict_delta_pct ?? "—"}%</td>
+                        <td class="mono"><strong>${s100.scenario_speed_kph ?? "—"} km/h</strong> (+${s100.speed_gain_pct ?? 0}%)</td>
+                        <td class="mono">+${s100.induced_vkt_rebound_pct ?? 0}%</td>
+                      </tr>
+                    `;
+                  }).join("")}
+                </tbody>
+              </table>
+            </div>
+            <h4 style="margin-top:14px;">Top Crash Corridors — Baseline vs. 50% Balanced AV + Dedicated Curb Bays</h4>
+            <div class="split-2">
+              ${Object.entries(corrByCity).map(([city, rows]) => `
+                <div>
+                  <h4 style="margin:6px 0;">${esc(city)}</h4>
+                  <div class="table-wrap">
+                    <table>
+                      <thead><tr><th>Corridor</th><th>Class</th><th>Crashes</th><th>Base km/h</th><th>50% AV+Curb</th><th>Conflict Cut</th></tr></thead>
+                      <tbody>
+                        ${rows.slice(0, 6).map((c) => `
+                          <tr>
+                            <td>${esc(c.corridor_name)}</td>
+                            <td class="mono">${esc(c.primary_class)}</td>
+                            <td class="mono">${fmtNum(c.snapped_crashes)}</td>
+                            <td class="mono">${c.baseline_peak_speed_kph}</td>
+                            <td class="mono"><strong>${c.flagship_50pct_av_curb_speed_kph}</strong></td>
+                            <td class="mono">-${c.flagship_conflict_cut_pct_assumed}%</td>
+                          </tr>
+                        `).join("")}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </article>
+        `;
+      }
+
+      if (l.lens_id === "actuarial_gap_lab") {
+        const reps = res.metro_reports || [];
+        const ukVal = res.uk_ras4001_london_valuation || {};
+        const frMtpl = res.france_mtpl_benchmark || {};
+        const macroInf = res.macro_insurance_inflation || [];
+        return `
+          <article class="card" style="margin-top:16px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div>
+                <span class="pill pill-sage">Active Lens ${esc(res.wip_slot || "2/2")}</span>
+                <span class="pill pill-teal">CONSTITUTION ART. 9 PUBLIC DATA ONLY</span>
+                <span class="pill pill-terra">RESEARCH ONLY · NON-ADVISORY</span>
+              </div>
+              <span class="mono muted">${fmtNum(res.total_cells_modeled)} measured-exposure H3 cells modeled</span>
+            </div>
+            <h3 style="margin-top:8px;">${esc(res.title)}</h3>
+            <p class="muted">${esc(res.disclaimer || "")}</p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Metro</th>
+                    <th>Cells</th>
+                    <th>OOS Deviance Explained (D²)</th>
+                    <th>90% Conformal Coverage</th>
+                    <th>Overdispersion φ</th>
+                    <th>Cross-Border Pairs</th>
+                    <th>Excess Border Jump</th>
+                    <th>Permutation p-val</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${reps.map((r) => {
+                    const bc = r.boundary_cliff_audit || {};
+                    return `
+                      <tr>
+                        <td class="mono"><strong>${esc(r.metro_id)}</strong></td>
+                        <td class="mono">${fmtNum(r.cells_modeled)}</td>
+                        <td class="mono"><strong>${(r.d2_oos_total_vs_const * 100).toFixed(1)}%</strong></td>
+                        <td class="mono">${r.conformal_90_empirical_coverage_pct}%</td>
+                        <td class="mono">${r.overdispersion_phi}</td>
+                        <td class="mono">${fmtNum(bc.adjacent_cross_border_pairs)}</td>
+                        <td class="mono">${bc.excess_border_jump}</td>
+                        <td class="mono">${bc.permutation_p_value ?? "—"}</td>
+                      </tr>
+                    `;
+                  }).join("")}
+                </tbody>
+              </table>
+            </div>
+            <div class="split-2" style="margin-top:14px;">
+              ${reps.map((r) => `
+                <div>
+                  <h4>${esc(r.metro_id)} — Physical Road Drivers (IRR per +1 SD)</h4>
+                  <div class="table-wrap">
+                    <table>
+                      <thead><tr><th>Layer-0 Physical Feature</th><th>IRR (+1 SD)</th><th>Effect %</th></tr></thead>
+                      <tbody>
+                        ${(r.top_physical_elasticities || []).slice(0, 6).map((e) => `
+                          <tr>
+                            <td>${esc(e.label)}</td>
+                            <td class="mono"><strong>${e.irr_per_1sd}×</strong></td>
+                            <td class="mono">${e.effect_pct_per_1sd >= 0 ? "+" : ""}${e.effect_pct_per_1sd}%</td>
+                          </tr>
+                        `).join("")}
+                      </tbody>
+                    </table>
+                  </div>
+                  <h4 style="margin-top:12px;">${esc(r.metro_id)} — Territorial Physical-Risk Residuals (Obs / Pred)</h4>
+                  <div class="table-wrap">
+                    <table>
+                      <thead><tr><th>Territory</th><th>Cells</th><th>Observed</th><th>Predicted</th><th>Obs/Pred Ratio</th><th>Gap</th></tr></thead>
+                      <tbody>
+                        ${(r.territory_residuals || []).slice(0, 8).map((t) => `
+                          <tr>
+                            <td><strong>${esc(t.territory)}</strong></td>
+                            <td class="mono">${t.cells}</td>
+                            <td class="mono">${fmtNum(t.observed_crashes)}</td>
+                            <td class="mono">${fmtNum(t.predicted_from_physical_glm)}</td>
+                            <td class="mono"><strong>${t.observed_to_predicted_ratio}×</strong></td>
+                            <td class="mono">${t.residual_gap_pct >= 0 ? "+" : ""}${t.residual_gap_pct}%</td>
+                          </tr>
+                        `).join("")}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+            ${ukVal.london_borough_loss_per_mvkt ? `
+              <h4 style="margin-top:16px;">UK DfT RAS4001 Official Crash Valuation (${esc(ukVal.price_year)} GBP) — Greater London Annualized Loss: £${fmtNum(ukVal.london_annualized_total_loss_gbp_m)}M Total (£${fmtNum(ukVal.london_annualized_direct_economic_loss_gbp_m)}M Direct Economic/Insurable)</h4>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>London Borough</th><th>Cells</th><th>4-Yr Collisions</th><th>Annual Total (£M)</th><th>Annual Direct (£M)</th><th>Annual MVKT</th><th>Total £ / 1M VKT</th><th>Direct £ / 1M VKT</th></tr></thead>
+                  <tbody>
+                    ${(ukVal.london_borough_loss_per_mvkt || []).slice(0, 10).map((b) => `
+                      <tr>
+                        <td><strong>${esc(b.borough)}</strong></td>
+                        <td class="mono">${b.cells}</td>
+                        <td class="mono">${fmtNum(b.collisions_4yr)}</td>
+                        <td class="mono">£${b.annual_total_gbp_m}M</td>
+                        <td class="mono">£${b.annual_direct_gbp_m}M</td>
+                        <td class="mono">${b.annual_m_vkt}</td>
+                        <td class="mono"><strong>£${fmtNum(b.total_gbp_per_m_vkt)}</strong></td>
+                        <td class="mono">£${fmtNum(b.direct_gbp_per_m_vkt)}</td>
+                      </tr>
+                    `).join("")}
+                  </tbody>
+                </table>
+              </div>
+            ` : ""}
+            ${frMtpl.policies ? `
+              <h4 style="margin-top:16px;">Open French MTPL Pricing Benchmark (CC0 freMTPL2: ${fmtNum(frMtpl.policies)} policies · ${fmtNum(frMtpl.exposure_years)} policy-yrs · Pure Premium €${frMtpl.overall_pure_premium_eur}/yr · Mean Claim €${fmtNum(frMtpl.overall_mean_severity_eur)})</h4>
+              <div class="split-2">
+                <div class="table-wrap">
+                  <table>
+                    <thead><tr><th>Urban Area Band</th><th>Avg Density /km²</th><th>Policies</th><th>Freq / 100 yr</th><th>Mean Sev (€)</th><th>Pure Prem (€/yr)</th></tr></thead>
+                    <tbody>
+                      ${(frMtpl.by_urban_area_band || []).map((a) => `
+                        <tr>
+                          <td class="mono"><strong>Area ${esc(a.area_code)}</strong></td>
+                          <td class="mono">${fmtNum(a.avg_density_km2)}</td>
+                          <td class="mono">${fmtNum(a.policies)}</td>
+                          <td class="mono">${a.freq_per_100_yr}</td>
+                          <td class="mono">€${fmtNum(a.mean_severity_eur)}</td>
+                          <td class="mono"><strong>€${a.pure_premium_eur}</strong></td>
+                        </tr>
+                      `).join("")}
+                    </tbody>
+                  </table>
+                </div>
+                <div class="table-wrap">
+                  <table>
+                    <thead><tr><th>Actuarial Risk Factor (Poisson GLM)</th><th>Relativity IRR (+1 SD)</th><th>Effect %</th></tr></thead>
+                    <tbody>
+                      ${(frMtpl.frequency_glm_relativities || []).map((f) => `
+                        <tr>
+                          <td>${esc(f.label)}</td>
+                          <td class="mono"><strong>${f.irr_per_1sd}×</strong></td>
+                          <td class="mono">${f.effect_pct_per_1sd >= 0 ? "+" : ""}${f.effect_pct_per_1sd}%</td>
+                        </tr>
+                      `).join("")}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ` : ""}
+            ${macroInf.length ? `
+              <h4 style="margin-top:16px;">Transatlantic Auto Insurance vs. Claims-Severity Inflation (US BLS/FRED &amp; UK ONS MM23)</h4>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Series</th><th>Country</th><th>Latest Month</th><th>Index</th><th>YoY %</th><th>3-Yr Cum %</th><th>5-Yr Cum %</th></tr></thead>
+                  <tbody>
+                    ${macroInf.map((m) => `
+                      <tr>
+                        <td><strong>${esc(m.label)}</strong></td>
+                        <td class="mono">${esc(m.country)}</td>
+                        <td class="mono">${esc(m.latest_month)}</td>
+                        <td class="mono">${m.latest_index}</td>
+                        <td class="mono">${m.yoy_pct != null ? (m.yoy_pct >= 0 ? "+" : "") + m.yoy_pct + "%" : "—"}</td>
+                        <td class="mono">${m.cum_3yr_pct != null ? (m.cum_3yr_pct >= 0 ? "+" : "") + m.cum_3yr_pct + "%" : "—"}</td>
+                        <td class="mono">${m.cum_5yr_pct != null ? (m.cum_5yr_pct >= 0 ? "+" : "") + m.cum_5yr_pct + "%" : "—"}</td>
+                      </tr>
+                    `).join("")}
+                  </tbody>
+                </table>
+              </div>
+            ` : ""}
+          </article>
+        `;
+      }
+
+      return `<article class="card"><span class="pill pill-sage">Active Lens</span><h3>${esc(l.lens_id)}</h3><pre class="mono">${esc(JSON.stringify(l, null, 2))}</pre></article>`;
+    });
+
+    box.innerHTML = htmlParts.join("");
+  }
+
+  async function refresh(force) {
+    try {
+      setError("");
+      const res = await fetch(`./api/overview${force ? "?refresh=1" : ""}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const ov = await res.json();
+      state.overview = ov;
+      renderOverview(ov);
+      renderSpines(ov);
+      renderReality(ov);
+      renderAudits(ov);
+      renderBenchmarks(ov);
+      renderGovernance(ov);
+      renderLenses(ov);
+    } catch (err) {
+      setError(`Dashboard refresh error: ${err.message}`);
+    }
+  }
+
+  document.querySelectorAll(".tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const t = btn.dataset.tab;
+      history.replaceState(null, "", `#${t}`);
+      activateTab(t);
+    });
+  });
+
+  document.getElementById("refresh-btn").addEventListener("click", () => refresh(true));
+
+  const initialTab = (location.hash || "#overview").replace("#", "");
+  activateTab(initialTab);
+  refresh(false);
+})();

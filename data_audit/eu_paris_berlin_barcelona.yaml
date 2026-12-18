@@ -1,0 +1,27 @@
+region_id: eu_paris_berlin_barcelona
+name: "Western Europe — Paris, Berlin & Barcelona Benchmarks"
+geography: "Western Europe (FR / DE / ES)"
+status: "G1_spine"
+dimensions:
+  osm_completeness: available_high_res
+  traffic_counts: available_coarse
+  speed_truth: available_coarse
+  crash_geocoding: available_high_res
+  vehicle_mix: available_high_res
+  transit_gtfs: available_high_res
+  dem_buildings: available_high_res
+  insurance_tariff_transparency: proxy_only
+notes:
+  - "Western European OSM communities tag maxspeed, lit, cycleways, crossings, and traffic_calming at exceptionally high density."
+  - "France (BAAC), Germany (Unfallatlas), and Barcelona (Guàrdia Urbana) publish geocoded injury crash datasets."
+epistemic_triad:
+  have_measured:
+    - "Dense OSM spines for Paris, Berlin, and Barcelona including cycleway/pedestrian/bus-lane geometry"
+    - "High-coverage GTFS transit networks (IDFM/VBB/TMB) and Copernicus/state 1m–30m DEMs"
+  estimating_via_proxy:
+    - "Omitted minor-street lanes/speeds via EU urban 30/50 km/h defaults (*_truth=ESTIMATED)"
+    - "Insurer territorial rate factors (private commercial pricing in EU; only aggregate regulator stats public)"
+  would_love_to_have:
+    - "Unified pan-EU link-level hourly AADT feed matching UK DfT granularity"
+    - "Real-time adaptive signal green-wave and transit-priority logs across Paris/Berlin/Barcelona"
+    - "Harmonized EU insurer territorial loss-cost tables"

@@ -1,0 +1,65 @@
+gates:
+  G0:
+    name: "Harness, Silo & Bare-Essentials Kickstart"
+    status: approved
+    approved_at: "2026-12-17"
+    method: chat
+    question: "Approve Gate G0 kickstart with Sanskrit-English fusion name and bare-essential OSM + FARS/CRSS/STATS19 open datasets while leaving existing projects undisturbed."
+    owner_reply_verbatim: "The older project was based on FARS, CRSS data and tbh it may or may not be backed up in Gdrive, local copies do not exist. I would like you to download the bare essentials and kickstart it, a sanskrit English fusion name that is still easy on the tongue but indicates the broader idea is a good start."
+    unlocks:
+      - "Scaffold ~/projects/MargaGrid/main/, ${MARGADATA_DIR}/, and gdrive:margagrid-lake/"
+      - "Implement Constitution, margactl harness, and DuckDB/pyosmium compilers"
+      - "Download, Drive-archive, and Parquet-compile SG/SF/London OSM + US FARS 2024 + US CRSS 2024 + UK STATS19 2024"
+      - "Register MargaGrid in Meta/projects.toml and Meta/LOG.md"
+  G1:
+    name: "Layer 0 Spine Pilot (4 Geographies) + Layer-0/1 Recurring Trickle (G-C)"
+    status: approved
+    approved_at: "2026-12-17"
+    method: chat
+    question: "G-C (MargaGrid): Enable recurring Layer-0/1 trickle for Chicago/Toronto/BAAC/Unfallatlas/Barcelona/SG/SF/NYC crash & traffic feeds + 5 additional Indian metro OSM spines from local PBF (Drive archive + scratch purge, no public release)."
+    owner_reply_verbatim: "G-A, G-B, G-C approved. G-H Gate G1 approved"
+    unlocks:
+      - "Compile regional OSM spines for Singapore, India (+5 metro spines from local PBF), North America, and Western Europe"
+      - "Recurring Layer-0/1 trickle refresh for open municipal/national crash & traffic feeds (Chicago, SF, NYC, Toronto, BAAC, Unfallatlas, Barcelona, SG) with Drive archival + local scratch purge (no public release)"
+  G2:
+    name: "Layer 1 Reality Ledger (Crashes + Exposure + Fleet Mix)"
+    status: approved
+    approved_at: "2026-12-18"
+    method: chat
+    question: "Approve Gate G2 (2-city vertical slice: Greater London + NA flagship city — point-to-edge & junction crash snapping, measured non-UK traffic exposure, multi-year vehicle-mix & VRU lethality ledger, and empirical Data-Scarcity Tax report; zero public release)."
+    owner_reply_verbatim: "DO 1 and 2 in order"
+    unlocks:
+      - "Point-to-edge and junction crash snapping onto canonical Layer-0 edge_id/node_id with snap-distance QC"
+      - "Measured traffic exposure (AADT / traffic volume counts / speed truth) for North America alongside UK DfT AADF"
+      - "Multi-year UK STATS19 vehicle tables + standardized US/UK fleet-mix and VRU lethality ledger"
+      - "Empirical Data-Scarcity Tax report quantifying risk ranking shift between MEASURED vs ESTIMATED_PROXY regimes"
+  G3:
+    name: "First 2 Intelligence Lenses (UrbanAVSim v2 + Actuarial Gap Lab)"
+    status: approved
+    approved_at: "2026-12-18"
+    method: chat
+    question: "Approve Gate G3 (build canonical Layer-0 Metro Packs in ${MARGADATA_DIR}/metros/ and activate WIP-capped first 2 lenses from IDEAS_BACKLOG.md: UrbanAVSim v2 and Actuarial & Insurance Gap Lab; owner Tailnet only, zero public release)."
+    owner_reply_verbatim: "gate g3 go ahead"
+    unlocks:
+      - "Build canonical Layer-0/1 Metro Packs under ${MARGADATA_DIR}/metros/ (greater_london, new_york, san_francisco <= MAX_ACTIVE_REGIONS=3)"
+      - "Activate Intelligence Lens #1 (urban_av_sim_v2): deterministic corridor/signal counterfactual solver calibrated on Metro Packs with ASSUMED AV/curb levers"
+      - "Activate Intelligence Lens #2 (actuarial_gap_lab): deterministic physical-risk GLM + 90% conformal intervals + borough/territory residual boundary-cliff audit (Art. 9 public-data only)"
+      - "Upgrade owner-only Tailnet /margagrid/#lenses view (zero public release; Gates G4-G5 remain locked)"
+  G4:
+    name: "Continental Scale-Out, Public Actuarial Data Ingestion & GitHub Staging"
+    status: approved
+    approved_at: "2026-12-18"
+    method: chat
+    question: "Proceed with Gate G4 (continental scale-out + public actuarial/insurance risk data ingestion pipeline + clean local GitHub staging passing github_check.py; public push held pending explicit repo-push review)."
+    owner_reply_verbatim: "One thing if already not in the project data ingestion pipeline is whatever publicly available actuary, insurance information about risks we can find , you can proceed with the next step as well"
+    public_push_status: staged_only_pending_push_confirmation
+    unlocks:
+      - "Layer-1 public actuarial & insurance risk ingestion pipeline (OpenML freMTPL2 CC0, UK DfT RAS4001 crash valuation, US BLS/FRED & UK ONS motor insurance inflation) archived to Drive + recurring trickle"
+      - "Upgrade Actuarial & Insurance Gap Lab with UK GBP loss-per-MVKT valuation, French MTPL frequency x severity pricing, and US/UK insurance inflation vs claims-severity drivers"
+      - "Continental batch snapping across 8 multi-continent cities (London, NYC, SF, Chicago, Toronto, Barcelona, Paris, Berlin) + complete 2021-2024 UK STATS19 casualties"
+      - "Stage clean <15 MB public GitHub repository candidate under Meta/github_staging/margagrid/ passing github_check.py (zero public push without separate push confirmation)"
+  G5:
+    name: "Multimodal & Freight Expansion"
+    status: pending
+    unlocks:
+      - "Rail, ports, air cargo, and intermodal freight flows"

@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "margagrid"
+version = "0.1.0"
+description = "MargaGrid: Open Geospatial Spine, Empirical Reality Ledger, and Simulation Governance Harness"
+readme = "PROJECT_SPEC.md"
+requires-python = ">=3.11"
+dependencies = [
+    "duckdb>=1.1.0",
+    "pyarrow>=17.0.0",
+    "osmium>=4.0.0",
+    "shapely>=2.0.0",
+    "h3>=4.0.0",
+    "pydantic>=2.9.0",
+    "pyyaml>=6.0.0",
+    "pytest>=8.0.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

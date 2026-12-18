@@ -1,0 +1,26 @@
+region_id: us_new_york
+name: "New York City — US Dense Core + TLC/MTA Benchmark"
+geography: "North America (United States)"
+status: "G2_snapped_exposure"
+dimensions:
+  osm_completeness: available_high_res
+  traffic_counts: available_high_res
+  speed_truth: available_high_res
+  crash_geocoding: available_high_res
+  vehicle_mix: available_high_res
+  transit_gtfs: available_high_res
+  dem_buildings: available_high_res
+  insurance_tariff_transparency: available_high_res
+notes:
+  - "NYC Open Data (h9gi-nx95) provides full multi-year geocoded motor vehicle collisions with vehicle types and contributing factors."
+  - "MTA Congestion Relief Zone entries, NYSDOT AADT, and TLC trip speeds provide direct volume and speed truth (proven in UrbanAVSim design/midtown)."
+epistemic_triad:
+  have_measured:
+    - "NYC OSM spine + NYC Open Data 2023–2025 geocoded collisions + US FARS/CRSS national context"
+    - "NY DFS public auto territory filings + MTA gateway counts + TLC trip speeds"
+  estimating_via_proxy:
+    - "Omitted local street speeds/lanes via NYC 25 mph statutory default (*_truth=ESTIMATED)"
+    - "Curbside delivery double-parking dwell rates per blockface"
+  would_love_to_have:
+    - "NYC DOT adaptive Midtown signal green-split logs and E-ZPass reader link speeds without API timeouts"
+    - "Block-by-block loading zone / commercial delivery dwell telemetry"

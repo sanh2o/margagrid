@@ -1,0 +1,11 @@
+disk_root: "/"
+disk_floor_gb: 115.0
+local_silo_dir: "${MARGADATA_DIR}"
+local_silo_cap_gb: 25.0
+scratch_cap_gb: 6.0
+max_workers: 6
+ram_cap_gb: 32.0
+drive_remote: "gdrive:margagrid-lake"
+wip_caps:
+  max_active_lenses: 2
+  max_active_regions: 3

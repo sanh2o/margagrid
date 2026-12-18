@@ -1,0 +1,29 @@
+region_id: india_baseline
+name: "India — Data-Scarce / High-Heterogeneity Stress Test"
+geography: "India"
+status: "G0_linked_readonly"
+dimensions:
+  osm_completeness: available_coarse
+  traffic_counts: proxy_only
+  speed_truth: proxy_only
+  crash_geocoding: proxy_only
+  vehicle_mix: available_coarse
+  transit_gtfs: available_coarse
+  dem_buildings: available_high_res
+  insurance_tariff_transparency: available_high_res
+notes:
+  - "Read-only OSM baseline linked at ${MARGADATA_DIR}/links/india-261115.osm.pbf (owned by IndiaGeoHarness)."
+  - "Copernicus GLO-90/GLO-30 DEMs and 74 Pan-India GTFS feeds already exist in sibling read-only repos."
+  - "Point-level national crash coordinates and continuous AADT loop counters are largely missing or restricted; requires explicit Data-Scarcity Tax accounting."
+  - "IRDAI publishes statutory Third-Party (TP) motor insurance tariff schedules nationwide."
+epistemic_triad:
+  have_measured:
+    - "National OSM backbone (india-261115.osm.pbf), Copernicus GLO-30/90 DEMs, and 74 Pan-India bus GTFS feeds"
+    - "IRDAI statutory Third-Party (TP) motor insurance tariffs and MoRTH/VAHAN state fleet aggregates"
+  estimating_via_proxy:
+    - "Most urban/rural speed limits, lane widths, and informal mixed-traffic capacities (*_truth=ESTIMATED)"
+    - "Exposure denominators proxied via population/road-km/GTFS frequency until corridor count studies are ingested"
+  would_love_to_have:
+    - "Open point-geocoded FIR/iRAD crash dataset with vehicle class (2-wheeler, 3-wheeler, truck, bus, pedestrian)"
+    - "Continuous NHAI toll-plaza & urban arterial hourly traffic counts + speed telemetry"
+    - "Informal curb encroachment, mixed-lane discipline friction, and monsoon waterlogging edge penalties"

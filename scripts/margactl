@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+MAIN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+exec nice -n 15 ionice -c 3 "$MAIN_DIR/.venv/bin/python" -m margagrid.cli "$@"

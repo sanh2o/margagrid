@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MargaGrid — Geospatial Spine &amp; Empirical Reality Observatory</title>
+  <link rel="stylesheet" href="./static/styles.css" />
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="brand">
+        <span class="kicker">OWNER TAILNET OBSERVATORY · MĀRGA + GRID</span>
+        <h1>MargaGrid Observatory</h1>
+        <p class="subtitle">Continental open logistics geospatial baseline &amp; empirical mobility reality ledger · self-expanding manifest discovery</p>
+      </div>
+      <div class="masthead-actions">
+        <span id="gate-pill" class="pill pill-sage">Gate —</span>
+        <span id="silo-pill" class="pill pill-teal">Silo —</span>
+        <button id="refresh-btn" class="btn" type="button">Refresh Live Scan</button>
+      </div>
+    </div>
+    <nav class="tab-bar" aria-label="Observatory Sections">
+      <button class="tab active" data-tab="overview" type="button">Overview &amp; Guardrails</button>
+      <button class="tab" data-tab="spines" type="button">Layer 0 · Spines</button>
+      <button class="tab" data-tab="reality" type="button">Layer 1 · Reality &amp; Joins</button>
+      <button class="tab" data-tab="audit" type="button">Data-Scarcity Matrix</button>
+      <button class="tab" data-tab="insights" type="button">Empirical Benchmarks</button>
+      <button class="tab" data-tab="governance" type="button">Constitution, Sources &amp; Backlog</button>
+      <button class="tab" data-tab="lenses" type="button">Layer 2/3 · Metros &amp; Lenses</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div id="error-banner" class="banner banner-terra hidden" role="alert"></div>
+
+    <section id="tab-overview" class="panel active">
+      <div class="editorial-head">
+        <span class="kicker">SYSTEM TELEMETRY &amp; GATE CADENCE</span>
+        <h2>Compute, Storage Ceilings &amp; Gate Progression</h2>
+        <p>Every spine, reality dataset, lens, and audit ledger added under <code>${MARGADATA_DIR}/</code> or <code>main/data_audit/</code> appears here automatically with strict <code>MEASURED</code> / <code>ESTIMATED</code> / <code>ASSUMED</code> provenance.</p>
+      </div>
+      <div id="kpi-grid" class="kpi-grid"></div>
+      <div class="split-2">
+        <article class="card">
+          <h3>Storage &amp; WIP Guardrails</h3>
+          <div id="guardrails-body"></div>
+        </article>
+        <article class="card">
+          <h3>Gate Cadence (G0–G5)</h3>
+          <div id="gates-body"></div>
+        </article>
+      </div>
+      <article class="card">
+        <h3>Read-Only External Symlinks</h3>
+        <div id="links-body"></div>
+      </article>
+    </section>
+
+    <section id="tab-spines" class="panel">
+      <div class="editorial-head">
+        <span class="kicker">LAYER 0 · OPEN GEOSPATIAL SPINE</span>
+        <h2>Compiled OSM Road &amp; Signal Networks</h2>
+        <p>Streamed via <code>pyosmium</code> into ZSTD GeoParquet with both drivable and active/pedestrian ways preserved. Click any spine to run live DuckDB edge, speed, and H3-r8 crash-overlap analytics.</p>
+      </div>
+      <div id="spines-grid" class="card-grid"></div>
+      <article id="spine-inspector" class="card inspector hidden"></article>
+    </section>
+
+    <section id="tab-reality" class="panel">
+      <div class="editorial-head">
+        <span class="kicker">LAYER 1 · EMPIRICAL REALITY LEDGER</span>
+        <h2>Observed Crashes, Vehicle Mix &amp; Cross-Layer H3 Joins</h2>
+        <p>Raw crash counts are never conflated with risk without exposure denominators (Constitution Art. 3). Click any dataset for hourly profiles, severity, and vehicle mix.</p>
+      </div>
+      <div id="reality-grid" class="card-grid"></div>
+      <article id="reality-inspector" class="card inspector hidden"></article>
+      <article class="card">
+        <h3>Auto-Discovered Spine × Reality H3-r8 Overlap Matrix</h3>
+        <div id="overlap-matrix"></div>
+      </article>
+    </section>
+
+    <section id="tab-audit" class="panel">
+      <div class="editorial-head">
+        <span class="kicker">CONSTITUTION ART. 2 &amp; 4 · EPISTEMIC TRIAD &amp; DATA-SCARCITY LEDGER</span>
+        <h2>What We Have vs. What We Estimate vs. What We Would Love to Have</h2>
+        <p>Compares real OSM tag completeness and control/sign density across cities alongside each region's 8-dimension data-scarcity score and epistemic triad.</p>
+      </div>
+      <article class="card">
+        <h3>Cross-City OSM Epistemic Coverage &amp; Control/Sign Density</h3>
+        <div id="osm-epistemic-table" class="table-wrap"></div>
+      </article>
+      <article class="card">
+        <h3>8-Dimension Data Availability Matrix</h3>
+        <div id="audit-matrix" class="table-wrap"></div>
+      </article>
+      <article class="card">
+        <h3>Per-Region Epistemic Triad (Have · Estimating · Would-Love-to-Have)</h3>
+        <div id="triad-grid" class="card-grid"></div>
+      </article>
+    </section>
+
+    <section id="tab-insights" class="panel">
+      <div class="editorial-head">
+        <span class="kicker">GATE G2 · EMPIRICAL REALITY, EDGE SNAPPING &amp; DATA-SCARCITY TAX</span>
+        <h2>Data-Scarcity Tax, Edge-Snapped Geometry, Measured Exposure &amp; VRU Lethality</h2>
+        <p>Auto-computed from Tier-0 ZSTD Parquet tables (<code>benchmarks.json</code>). Quantifies Constitution Art. 3 by comparing <code>MEASURED</code> exposure (UK DfT AADF in London, NYC DOT Automated Counts in NYC) against <code>ESTIMATED_PROXY</code> road-km rates.</p>
+      </div>
+      <article class="card">
+        <h3>Empirical Data-Scarcity Tax — Proxy vs. Measured Exposure Rank Distortion (Art. 3)</h3>
+        <div id="bench-scarcity-tax" class="table-wrap"></div>
+      </article>
+      <article class="card">
+        <h3>Gate G2 Edge &amp; Traffic-Signal Snapping QC (Greater London &amp; New York City)</h3>
+        <div id="bench-snapped" class="split-2"></div>
+      </article>
+      <article class="card">
+        <h3>Regional Data-Scarcity Tax (OSM Completeness &amp; Control Density by Continent)</h3>
+        <div id="bench-regional" class="table-wrap"></div>
+      </article>
+      <div class="split-2">
+        <article class="card">
+          <h3>US Vehicle Body-Type Lethality (FARS Fatal vs. CRSS Survey-Weighted)</h3>
+          <div id="bench-us-body" class="table-wrap"></div>
+        </article>
+        <article class="card">
+          <h3>UK Vulnerable Road User (VRU) Lethality (STATS19 Casualties 2023–2024)</h3>
+          <div id="bench-uk-vru" class="table-wrap"></div>
+        </article>
+      </div>
+      <div class="split-2">
+        <article class="card">
+          <h3>US FARS Multi-Year Fatal Crashes</h3>
+          <div id="bench-fars-annual"></div>
+        </article>
+        <article class="card">
+          <h3>US FARS Lighting Regime Breakdown</h3>
+          <div id="bench-fars-lighting"></div>
+        </article>
+      </div>
+      <div class="split-2">
+        <article class="card">
+          <h3>Greater London Measured Vehicle Mix (UK DfT AADF)</h3>
+          <div id="bench-london-mix"></div>
+        </article>
+        <article class="card">
+          <h3>US Vehicle Makes: FARS Fatal vs. CRSS Survey-Weighted</h3>
+          <div id="bench-us-makes" class="table-wrap"></div>
+        </article>
+      </div>
+      <article class="card">
+        <h3>Greater London Top Risk Cells — Measured VKT Rate (UK DfT AADF × STATS19)</h3>
+        <div id="bench-london-risk" class="table-wrap"></div>
+      </article>
+      <article class="card">
+        <h3>New York City Top Risk Cells — Measured Traffic Volume Rate (NYC DOT 7ym2-wayt × NYPD)</h3>
+        <div id="bench-nyc-risk" class="table-wrap"></div>
+      </article>
+      <article class="card">
+        <h3>Municipal Injury Hotspots Across 7 Cities (ESTIMATED Road-km Proxy Where Volume Absent)</h3>
+        <div id="bench-municipal" class="split-2"></div>
+      </article>
+    </section>
+
+    <section id="tab-governance" class="panel">
+      <div class="editorial-head">
+        <span class="kicker">PROVENANCE, WIP DISCIPLINE &amp; CONSTITUTION</span>
+        <h2>Locked Sources, Idea Parking Lot &amp; 10-Article Charter</h2>
+        <p>All upstream archives are SHA-256 locked and backed up to <code>gdrive:margagrid-lake/</code>. Unapproved ideas wait in the structured backlog until a WIP slot opens.</p>
+      </div>
+      <article class="card">
+        <h3>SOURCES.lock.yaml Provenance Ledger</h3>
+        <div id="sources-table" class="table-wrap"></div>
+      </article>
+      <div class="split-2">
+        <article class="card">
+          <h3>Idea Parking Lot (IDEAS_BACKLOG.md)</h3>
+          <div id="backlog-list"></div>
+        </article>
+        <article class="card">
+          <h3>Constitution (10 Articles)</h3>
+          <div id="constitution-list"></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="tab-lenses" class="panel">
+      <div class="editorial-head">
+        <span class="kicker">GATE G3 · LAYER 2/3 WIP-CAPPED OBSERVATORIES (MAX 2 LENSES · MAX 3 REGIONS)</span>
+        <h2>Canonical Metro Packs &amp; Active Intelligence Lenses</h2>
+        <p>Auto-populated from <code>${MARGADATA_DIR}/metros/*/manifest.json</code> and <code>main/lenses/*/manifest.json</code>. Every lens attaches strictly on Layer-0/1 canonical keys (Art. 1) with explicit <code>MEASURED</code> vs. <code>ASSUMED</code> tagging (Art. 2) and Art. 9 public-data rails.</p>
+      </div>
+      <article class="card">
+        <h3>Canonical Layer-0/1 Metro Packs</h3>
+        <div id="metros-grid" class="card-grid"></div>
+      </article>
+      <div id="lenses-body"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>MargaGrid Owner Tailnet Observatory · Read-only loopback <code>127.0.0.1:8789</code> · Research &amp; benchmarking only</span>
+    <span id="footer-ts">—</span>
+  </footer>
+
+  <script src="./static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+region_id: singapore
+name: "Singapore — City-State Benchmark"
+geography: "Asia-Pacific"
+status: "G0_baseline"
+dimensions:
+  osm_completeness: available_high_res
+  traffic_counts: available_high_res
+  speed_truth: available_high_res
+  crash_geocoding: available_coarse
+  vehicle_mix: available_high_res
+  transit_gtfs: available_high_res
+  dem_buildings: available_high_res
+  insurance_tariff_transparency: proxy_only
+notes:
+  - "LTA DataMall provides speed bands, COE vehicle registry, and ERP gantry baselines."
+  - "SPF/LTA crash statistics are published cleanly at aggregate level; public point-level crash feeds are coarser than US/UK."
+epistemic_triad:
+  have_measured:
+    - "OSM road geometry, one-way, surface, traffic signals, crossings, and private/access tags"
+    - "LTA Land Transport Statistics, ERP gantry baselines, COE vehicle registry, and arterial speed benchmarks"
+    - "Public bus GTFS stops/schedules and SP Group EV fleet tariffs"
+  estimating_via_proxy:
+    - "Omitted residential maxspeed/lane counts filled by statutory Singapore road-class defaults (*_truth=ESTIMATED)"
+    - "Link-level hourly traffic volume imputed from corridor speed-band and daytime population gravity"
+  would_love_to_have:
+    - "Point-level geocoded injury crash feed (like UK STATS19) with vehicle-type involvement"
+    - "Real-time SCATS/GLIDE adaptive signal phase splits and green-wave offsets"
+    - "Continuous link-level AADT loop counts and curb/taxi-bay dwell telemetry"

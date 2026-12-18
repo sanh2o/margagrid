@@ -1,0 +1,333 @@
+{
+  "generated_at": "2026-12-18T02:01:29.460728+00:00",
+  "regional_scarcity": [
+    {
+      "geography": "India",
+      "spines": 9,
+      "total_edges": 1395487,
+      "total_road_km": 533795.0,
+      "avg_maxspeed_measured_pct": 3.6,
+      "avg_lanes_measured_pct": 8.2,
+      "avg_lit_measured_pct": 1.1,
+      "avg_surface_measured_pct": 10.5,
+      "avg_turn_lanes_measured_pct": 0.1,
+      "avg_controls_per_100km": 15.1
+    },
+    {
+      "geography": "North America",
+      "spines": 5,
+      "total_edges": 938522,
+      "total_road_km": 123376.2,
+      "avg_maxspeed_measured_pct": 18.9,
+      "avg_lanes_measured_pct": 33.2,
+      "avg_lit_measured_pct": 9.3,
+      "avg_surface_measured_pct": 39.8,
+      "avg_turn_lanes_measured_pct": 7.5,
+      "avg_controls_per_100km": 627.3
+    },
+    {
+      "geography": "Singapore",
+      "spines": 1,
+      "total_edges": 193299,
+      "total_road_km": 13364.5,
+      "avg_maxspeed_measured_pct": 46.2,
+      "avg_lanes_measured_pct": 68.9,
+      "avg_lit_measured_pct": 9.8,
+      "avg_surface_measured_pct": 52.8,
+      "avg_turn_lanes_measured_pct": 28.0,
+      "avg_controls_per_100km": 307.3
+    },
+    {
+      "geography": "Western Europe",
+      "spines": 4,
+      "total_edges": 1096946,
+      "total_road_km": 96075.7,
+      "avg_maxspeed_measured_pct": 43.6,
+      "avg_lanes_measured_pct": 24.8,
+      "avg_lit_measured_pct": 33.9,
+      "avg_surface_measured_pct": 56.5,
+      "avg_turn_lanes_measured_pct": 2.3,
+      "avg_controls_per_100km": 556.4
+    }
+  ],
+  "data_scarcity_tax": {
+    "exposure_rank_distortion": [
+      {
+        "city": "Greater London",
+        "exposure_source": "UK DfT AADF (VKT)",
+        "cells_evaluated": 934,
+        "spearman_rho_proxy_vs_measured": 0.65,
+        "top_k": 10,
+        "top_k_overlap_count": 0,
+        "top_k_overlap_pct": 0.0,
+        "proxy_false_positive_pct": 100.0,
+        "top20_overlap_pct": 0.0,
+        "median_rank_shift": 130.0,
+        "p90_rank_shift": 373.7,
+        "median_rank_shift_pct_of_cells": 13.9,
+        "truth_tag": "MEASURED"
+      },
+      {
+        "city": "New York City",
+        "exposure_source": "NYC DOT Traffic Volume Counts (7ym2-wayt)",
+        "cells_evaluated": 185,
+        "spearman_rho_proxy_vs_measured": 0.424,
+        "top_k": 10,
+        "top_k_overlap_count": 1,
+        "top_k_overlap_pct": 10.0,
+        "proxy_false_positive_pct": 90.0,
+        "top20_overlap_pct": 30.0,
+        "median_rank_shift": 37.0,
+        "p90_rank_shift": 99.0,
+        "median_rank_shift_pct_of_cells": 20.0,
+        "truth_tag": "MEASURED"
+      }
+    ],
+    "methodology_note": "Measures Constitution Art. 3 ('Exposure Before Hotspots'): compares H3-r8 hotspot rankings using an ESTIMATED road-km denominator vs. MEASURED vehicle exposure (UK DfT AADF VKT in London, NYC DOT automated segment volume counts in NYC). High proxy false-positive rates demonstrate why raw or road-km-normalized crash counts cannot be treated as true crash risk."
+  },
+  "us_body_type_lethality": [
+    {
+      "body_class": "Passenger Car",
+      "fars_fatal_vehicles": 126378,
+      "crss_weighted_vehicles": 19923418,
+      "fars_share_pct": 38.14,
+      "crss_share_pct": 48.73,
+      "fatal_to_crss_ratio": 0.78,
+      "truth_tag": "MEASURED"
+    },
+    {
+      "body_class": "SUV / Utility",
+      "fars_fatal_vehicles": 67455,
+      "crss_weighted_vehicles": 10561565,
+      "fars_share_pct": 20.36,
+      "crss_share_pct": 25.83,
+      "fatal_to_crss_ratio": 0.79,
+      "truth_tag": "MEASURED"
+    },
+    {
+      "body_class": "Pickup Truck",
+      "fars_fatal_vehicles": 55400,
+      "crss_weighted_vehicles": 5400322,
+      "fars_share_pct": 16.72,
+      "crss_share_pct": 13.21,
+      "fatal_to_crss_ratio": 1.27,
+      "truth_tag": "MEASURED"
+    },
+    {
+      "body_class": "Motorcycle / 2-Wheeler",
+      "fars_fatal_vehicles": 36425,
+      "crss_weighted_vehicles": 413938,
+      "fars_share_pct": 10.99,
+      "crss_share_pct": 1.01,
+      "fatal_to_crss_ratio": 10.88,
+      "truth_tag": "MEASURED"
+    },
+    {
+      "body_class": "Medium / Heavy Truck",
+      "fars_fatal_vehicles": 32592,
+      "crss_weighted_vehicles": 2630451,
+      "fars_share_pct": 9.84,
+      "crss_share_pct": 6.43,
+      "fatal_to_crss_ratio": 1.53,
+      "truth_tag": "MEASURED"
+    },
+    {
+      "body_class": "Van / Minivan",
+      "fars_fatal_vehicles": 11934,
+      "crss_weighted_vehicles": 1742542,
+      "fars_share_pct": 3.6,
+      "crss_share_pct": 4.26,
+      "fatal_to_crss_ratio": 0.85,
+      "truth_tag": "MEASURED"
+    },
+    {
+      "body_class": "Bus",
+      "fars_fatal_vehicles": 1195,
+      "crss_weighted_vehicles": 214461,
+      "fars_share_pct": 0.36,
+      "crss_share_pct": 0.52,
+      "fatal_to_crss_ratio": 0.69,
+      "truth_tag": "MEASURED"
+    }
+  ],
+  "uk_vru_lethality": [
+    {
+      "vru_group": "Car / Taxi Occupant",
+      "is_vru": false,
+      "uk_casualties": 287323,
+      "uk_fatal": 2884,
+      "uk_ksi": 41375,
+      "uk_ksi_rate_pct": 14.4,
+      "uk_fatality_rate_pct": 1.0,
+      "uk_casualty_share_pct": 54.73,
+      "uk_ksi_share_pct": 38.4,
+      "london_casualties": 44441,
+      "london_ksi": 3087,
+      "london_ksi_rate_pct": 6.95,
+      "truth_tag": "MEASURED"
+    },
+    {
+      "vru_group": "Pedestrian",
+      "is_vru": true,
+      "uk_casualties": 74420,
+      "uk_fatal": 1560,
+      "uk_ksi": 22897,
+      "uk_ksi_rate_pct": 30.77,
+      "uk_fatality_rate_pct": 2.1,
+      "uk_casualty_share_pct": 14.18,
+      "uk_ksi_share_pct": 21.25,
+      "london_casualties": 18818,
+      "london_ksi": 5102,
+      "london_ksi_rate_pct": 27.11,
+      "truth_tag": "MEASURED"
+    },
+    {
+      "vru_group": "Motorcyclist",
+      "is_vru": true,
+      "uk_casualties": 65719,
+      "uk_fatal": 1315,
+      "uk_ksi": 21710,
+      "uk_ksi_rate_pct": 33.03,
+      "uk_fatality_rate_pct": 2.0,
+      "uk_casualty_share_pct": 12.52,
+      "uk_ksi_share_pct": 20.15,
+      "london_casualties": 25407,
+      "london_ksi": 3963,
+      "london_ksi_rate_pct": 15.6,
+      "truth_tag": "MEASURED"
+    },
+    {
+      "vru_group": "Cyclist",
+      "is_vru": true,
+      "uk_casualties": 61699,
+      "uk_fatal": 371,
+      "uk_ksi": 15200,
+      "uk_ksi_rate_pct": 24.64,
+      "uk_fatality_rate_pct": 0.6,
+      "uk_casualty_share_pct": 11.75,
+      "uk_ksi_share_pct": 14.11,
+      "london_casualties": 21227,
+      "london_ksi": 4289,
+      "london_ksi_rate_pct": 20.21,
+      "truth_tag": "MEASURED"
+    },
+    {
+      "vru_group": "Goods Vehicle Occupant",
+      "is_vru": false,
+      "uk_casualties": 17881,
+      "uk_fatal": 224,
+      "uk_ksi": 2820,
+      "uk_ksi_rate_pct": 15.77,
+      "uk_fatality_rate_pct": 1.25,
+      "uk_casualty_share_pct": 3.41,
+      "uk_ksi_share_pct": 2.62,
+      "london_casualties": 2441,
+      "london_ksi": 194,
+      "london_ksi_rate_pct": 7.95,
+      "truth_tag": "MEASURED"
+    },
+    {
+      "vru_group": "Other / Unknown",
+      "is_vru": false,
+      "uk_casualties": 7573,
+      "uk_fatal": 78,
+      "uk_ksi": 2244,
+      "uk_ksi_rate_pct": 29.63,
+      "uk_fatality_rate_pct": 1.03,
+      "uk_casualty_share_pct": 1.44,
+      "uk_ksi_share_pct": 2.08,
+      "london_casualties": 1457,
+      "london_ksi": 378,
+      "london_ksi_rate_pct": 25.94,
+      "truth_tag": "MEASURED"
+    },
+    {
+      "vru_group": "Bus / Coach Occupant",
+      "is_vru": false,
+      "uk_casualties": 9255,
+      "uk_fatal": 18,
+      "uk_ksi": 1217,
+      "uk_ksi_rate_pct": 13.15,
+      "uk_fatality_rate_pct": 0.19,
+      "uk_casualty_share_pct": 1.76,
+      "uk_ksi_share_pct": 1.13,
+      "london_casualties": 4179,
+      "london_ksi": 466,
+      "london_ksi_rate_pct": 11.15,
+      "truth_tag": "MEASURED"
+    },
+    {
+      "vru_group": "Mobility / E-Scooter",
+      "is_vru": true,
+      "uk_casualties": 1068,
+      "uk_fatal": 45,
+      "uk_ksi": 285,
+      "uk_ksi_rate_pct": 26.69,
+      "uk_fatality_rate_pct": 4.21,
+      "uk_casualty_share_pct": 0.2,
+      "uk_ksi_share_pct": 0.26,
+      "london_casualties": 100,
+      "london_ksi": 15,
+      "london_ksi_rate_pct": 15.0,
+      "truth_tag": "MEASURED"
+    }
+  ],
+  "snapped_city_profiles_summary": [
+    {
+      "spine_id": "barcelona",
+      "row_count": 15277,
+      "matched_pct": 99.54,
+      "median_snap_dist_m": 5.67,
+      "within_30m_signal_pct": 52.55
+    },
+    {
+      "spine_id": "berlin",
+      "row_count": 34042,
+      "matched_pct": 94.45,
+      "median_snap_dist_m": 0.86,
+      "within_30m_signal_pct": 31.51
+    },
+    {
+      "spine_id": "chicago",
+      "row_count": 148327,
+      "matched_pct": 99.88,
+      "median_snap_dist_m": 9.84,
+      "within_30m_signal_pct": 31.64
+    },
+    {
+      "spine_id": "greater_london",
+      "row_count": 101175,
+      "matched_pct": 89.85,
+      "median_snap_dist_m": 2.43,
+      "within_30m_signal_pct": 25.05
+    },
+    {
+      "spine_id": "new_york",
+      "row_count": 145473,
+      "matched_pct": 99.66,
+      "median_snap_dist_m": 0.99,
+      "within_30m_signal_pct": 46.51
+    },
+    {
+      "spine_id": "paris",
+      "row_count": 28307,
+      "matched_pct": 96.61,
+      "median_snap_dist_m": 1.51,
+      "within_30m_signal_pct": 27.76
+    },
+    {
+      "spine_id": "san_francisco",
+      "row_count": 19625,
+      "matched_pct": 99.84,
+      "median_snap_dist_m": 1.11,
+      "within_30m_signal_pct": 56.49
+    },
+    {
+      "spine_id": "toronto",
+      "row_count": 7699,
+      "matched_pct": 99.45,
+      "median_snap_dist_m": 2.04,
+      "within_30m_signal_pct": 46.27
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+# MargaGrid
+
+> **Research & open geospatial benchmarking framework only.** Not an operational traffic-control, safety-engineering, or insurance-underwriting/ratemaking advisory tool.
+
+**MargaGrid** (Sanskrit *mārga* = road/corridor + *Grid* = open geospatial & simulation lattice) is a reproducible, continental-scale **Open Geospatial Spine (Layer 0)**, **Empirical Mobility/Crash/Actuarial Reality Ledger (Layer 1)**, and **WIP-Capped Deterministic Simulation & Statistical Lens Suite (Layer 2/3)** built over OpenStreetMap and open public government/actuarial datasets across North America, Western Europe, India, and Singapore.
+
+## Architecture (Strict One-Way DAG)
+
+1. **Layer 0 — Open Geospatial Spine (`src/margagrid/osm_compiler.py`, `docs/SPINE_CONTRACT.md`):**
+   - Streams OpenStreetMap `.osm.pbf` extracts via `pyosmium` C++ `KeyFilter` into ZSTD-compressed GeoParquet (`edges.parquet`, `controls.parquet`, `signals.parquet`, `manifest.json`) indexed on canonical `edge_id`, `node_id`, and `h3_r8`.
+   - Enforces the **Epistemic Triad (`MEASURED` / `ESTIMATED` / `ASSUMED` / `MISSING_IDEAL`)**: every physical road attribute carries an explicit `*_truth` column separating measured OSM tags from road-class defaults.
+2. **Layer 1 — Empirical Reality & Public Actuarial Ledger (`crash_ingest.py`, `insurance_ingest.py`, `snapping.py`):**
+   - Compiles open crash, traffic exposure, vehicle-mix, casualty, and public actuarial/valuation feeds into canonical ZSTD Parquet tables.
+   - Vectorized GEOS C++ `STRtree` point-to-edge & traffic-signal snapping (`snapping.py`) attaches crash points and count stations directly to Layer-0 `edge_id` and `controls.parquet` nodes with sub-meter to few-meter median snap accuracy.
+   - Quantifies the **Empirical Data-Scarcity Tax** (Constitution Art. 3): comparing road-km proxy rankings against measured traffic volume exposure (UK DfT AADF in London, NYC DOT Automated Counts in NYC) reveals a **90–100% Top-10 false-positive tax** when exposure denominators are missing.
+3. **Layer 2/3 — Canonical Metro Packs & WIP-Capped Intelligence Lenses (`metro_packs.py`, `lenses/`):**
+   - **Lens #1 (`urban_av_sim_v2`):** Deterministic BPR + V2I signal delay + nonlinear $p^2$ AV platooning + curb-bay + induced-demand counterfactual solver calibrated on canonical Metro Packs (explicitly separating `MEASURED` Layer-0/1 geometry from `ASSUMED` policy levers).
+   - **Lens #2 (`actuarial_gap_lab`):** Strictly public-data (Constitution Art. 9) Hauer power-law SPF Poisson ridge-IRLS GLM + 5-fold CV + 90% split-conformal prediction intervals + adjacent H3-r8 cross-border permutation audit + UK DfT `RAS4001` GBP crash valuation + OpenML `freMTPL2` (CC0, 678k policies) frequency × severity benchmark + US BLS/FRED & UK ONS motor insurance inflation ledger.
+
+## Quick Start
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+
+# Configure your local data silo directory in config/silo_policy.yaml
+./scripts/margactl preflight
+pytest -v tests
+```
+
+## Governance & Constitution
+
+See [`CONSTITUTION.md`](CONSTITUTION.md) for the 10 non-negotiable engineering and epistemic laws, [`PROJECT_SPEC.md`](PROJECT_SPEC.md) for the 4-layer architecture and gate cadence, and [`docs/SPINE_CONTRACT.md`](docs/SPINE_CONTRACT.md) for the zero-coupling read-only Parquet consumer contract.
+
+## Open Data Attributions
+
+All raw data is fetched directly from official upstream open portals at runtime and is **not** redistributed inside this Git repository:
+- **Map Data:** © OpenStreetMap contributors, available under the Open Database License (ODbL 1.0).
+- **United States:** NHTSA FARS & CRSS (Public Domain), NYC Open Data (NYPD Motor Vehicle Collisions & NYC DOT Automated Traffic Volume Counts `7ym2-wayt`), DataSF (SFPD/SFMTA), City of Chicago Data Portal (CDOT/CPD), US Bureau of Labor Statistics & FRED (Public Domain).
+- **United Kingdom:** UK Department for Transport STATS19, AADF Road Traffic Counts, and `RAS4001` Value of Prevention; UK Office for National Statistics MM23 (`L7JE`) — Open Government Licence v3.0.
+- **Canada:** City of Toronto Open Data (Toronto Police Service KSI) — Open Government Licence – Toronto.
+- **Europe:** Open Data BCN (Guàrdia Urbana Barcelona, CC-BY 4.0); France ONISR BAAC / `data.gouv.fr` (Licence Ouverte v2.0); Germany Statistische Ämter Unfallatlas (Datenlizenz Deutschland – Namensnennung 2.0); OpenML `freMTPL2freq` (ID 41214) & `freMTPL2sev` (ID 41215) (CC0 Public Domain).
+
+## License
+
+Code is released under the [MIT License](LICENSE).
