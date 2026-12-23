@@ -1545,3 +1545,142 @@ def compile_nyc_dot_traffic_counts_csv(
         json.dumps(summary.model_dump(), indent=2) + "\n", encoding="utf-8"
     )
     return summary
+
+
+def compile_brazil_prf_zip(zip_path: Path, out_dir: Path, year: int = 2024) -> CrashSummary:
+    """Compile Brazil PRF federal highway open crash ZIP (`datatran<year>.zip`) into ZSTD Parquet."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    source_sha = sha256_file(zip_path)
+    dataset_id = f"br_prf_{year}"
+
+    def _to_float_br(raw: str | None) -> float | None:
+        if not raw:
+            return None
+        s = raw.strip().replace(",", ".")
+        if not s or s.upper() in ("NA", "NULL", "NONE"):
+            return None
+        try:
+            v = float(s)
+            return v if math.isfinite(v) else None
+        except ValueError:
+            return None
+
+    def _to_int(raw: str | None) -> int:
+        if not raw:
+            return 0
+        try:
+            return int(round(float(raw.strip().replace(",", "."))))
+        except ValueError:
+            return 0
+
+    rows: list[dict[str, Any]] = []
+    valid_coords = 0
+    with zipfile.ZipFile(zip_path, "r") as zf:
+        csv_members = [m for m in zf.namelist() if m.lower().endswith(".csv") and not m.endswith("/")]
+        if not csv_members:
+            raise FileNotFoundError(f"No CSV found inside {zip_path}")
+        raw_bytes = zf.read(csv_members[0])
+        try:
+            text = raw_bytes.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            text = raw_bytes.decode("latin-1", errors="replace")
+
+    reader = csv.DictReader(text.splitlines(), delimiter=";")
+    for idx, r in enumerate(reader):
+        ev_raw = (r.get("id") or str(idx)).strip()
+        dt = (r.get("data_inversa") or "").strip()
+        yr_v = year
+        mo_v: int | None = None
+        dy_v: int | None = None
+        if len(dt) >= 10 and dt[4] == "-" and dt[7] == "-":
+            try:
+                yr_v = int(dt[:4])
+                mo_v = int(dt[5:7])
+                dy_v = int(dt[8:10])
+            except ValueError:
+                pass
+        hr_s = (r.get("horario") or "").strip()
+        hr_v: int | None = None
+        if len(hr_s) >= 2 and hr_s[:2].isdigit():
+            hv = int(hr_s[:2])
+            if 0 <= hv <= 23:
+                hr_v = hv
+
+        la = _to_float_br(r.get("latitude"))
+        lo = _to_float_br(r.get("longitude"))
+        has_c = False
+        h3_v: str | None = None
+        if la is not None and lo is not None and -34.5 <= la <= 6.0 and -74.5 <= lo <= -34.0:
+            has_c = True
+            la = round(la, 6)
+            lo = round(lo, 6)
+            h3_v = h3.latlng_to_cell(la, lo, 8)
+            valid_coords += 1
+        else:
+            la, lo = None, None
+
+        mortos = _to_int(r.get("mortos"))
+        feridos_graves = _to_int(r.get("feridos_graves"))
+        feridos_leves = _to_int(r.get("feridos_leves"))
+        feridos = _to_int(r.get("feridos")) or (feridos_graves + feridos_leves)
+        veiculos = _to_int(r.get("veiculos"))
+
+        if mortos > 0:
+            sev = "fatal"
+        elif feridos_graves > 0:
+            sev = "serious"
+        elif feridos > 0:
+            sev = "slight"
+        else:
+            sev = "property_damage_only"
+
+        rows.append(
+            {
+                "event_id": f"BR_PRF_{year}_{ev_raw}",
+                "source": "br_prf_datatran",
+                "country": "BR",
+                "year": yr_v,
+                "month": mo_v,
+                "day": dy_v,
+                "hour": hr_v,
+                "lat": la,
+                "lon": lo,
+                "has_valid_coords": has_c,
+                "h3_r8": h3_v,
+                "severity": sev,
+                "fatalities": mortos,
+                "injuries": feridos,
+                "serious_injuries": feridos_graves,
+                "vehicle_count": veiculos,
+                "state_uf": (r.get("uf") or "").strip(),
+                "highway_br": (r.get("br") or "").strip(),
+                "municipality": (r.get("municipio") or "").strip(),
+                "crash_cause": (r.get("causa_acidente") or "").strip(),
+                "crash_type": (r.get("tipo_acidente") or "").strip(),
+                "light_phase": (r.get("fase_dia") or "").strip(),
+                "truth_tag": "MEASURED",
+            }
+        )
+
+    out_pq = out_dir / f"{dataset_id}_crashes.parquet"
+    tmp_pq = out_dir / f".{dataset_id}_crashes.tmp.parquet"
+    tbl = pa.Table.from_pylist(rows)
+    pq.write_table(tbl, tmp_pq, compression="zstd", compression_level=6)
+    tmp_pq.replace(out_pq)
+
+    summary = CrashSummary(
+        dataset_id=dataset_id,
+        country="BR",
+        year=year,
+        row_count=len(rows),
+        valid_coord_count=valid_coords,
+        vehicle_row_count=0,
+        geocoding_level="federal_highway_point_wgs84",
+        truth_tag="MEASURED",
+        source_sha256=source_sha,
+        built_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),
+    )
+    (out_dir / f"{dataset_id}_manifest.json").write_text(
+        json.dumps(summary.model_dump(), indent=2) + "\n", encoding="utf-8"
+    )
+    return summary

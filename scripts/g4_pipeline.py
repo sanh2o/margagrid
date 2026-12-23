@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """MargaGrid Gate G4 Pipeline — Public Actuarial/Insurance Risk Ingestion & Continental Scale-Out.
 
-Enforces Constitution Art. 7 (disk floor >=115 GB, silo <=25 GB, scratch <=6 GB),
+Enforces Constitution Art. 7 (disk floor >=50 GB, silo <=25 GB, scratch <=6 GB),
 Art. 8 (SHA-256 lock, Drive archival, local scratch purge), and Art. 9 (public-data only):
 
   1. Layer-1 Public Actuarial & Insurance Risk Ingestion (`${MARGADATA_DIR}/reality/insurance/`):

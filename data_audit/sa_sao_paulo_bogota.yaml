@@ -1,0 +1,31 @@
+region_id: sa_sao_paulo_bogota
+name: "South America — São Paulo & Bogotá"
+geography: "South America"
+status: "G5_global_tier1"
+dimensions:
+  osm_completeness: available_high_res
+  traffic_counts: proxy_only
+  speed_truth: available_coarse
+  crash_geocoding: available_coarse
+  vehicle_mix: proxy_only
+  transit_gtfs: available_high_res
+  dem_buildings: available_high_res
+  insurance_tariff_transparency: proxy_only
+notes:
+  - "Layer-0 OSM road & multimodal spines compiled for Greater São Paulo (Geofabrik Brazil Sudeste metro bbox) and Bogotá (BBBike extract)."
+  - "Brazil PRF (Polícia Rodoviária Federal) publishes clean, open, WGS84-geocoded federal highway crash CSVs nationwide (`datatran2024` & `datatran2025`, ingested into Layer-1 and snapped onto São Paulo's federal highway corridors)."
+  - "Municipal urban crash portals remain fragmented: São Paulo Infosiga (`dadosabertos.sp.gov.br`) timed out during open-API probing; Bogotá SDM CKAN (`datosabiertos.bogota.gov.co`) returned empty search results or timeouts while Colombia ANSV (`datos.gov.co/resource/rs3u-8r4q`) exposes only 316 national critical-sector hotspots."
+  - "National freight & WHO/World Bank road-safety mortality benchmarks (`BRA`, `COL`, `CHL`, `PER`, `ARG`) ingested via World Bank WDI (`IS.SHP.GOOD.TU`, `IS.RRS.GOOD.MT.K6`, `IS.AIR.GOOD.MT.K1`, `SH.STA.TRAF.P5`)."
+epistemic_triad:
+  have_measured:
+    - "OSM road geometry, highway classes, signals, crossings, and multimodal rail/port/air hubs for São Paulo and Bogotá"
+    - "Brazil PRF 2024–2025 point-geocoded federal highway crash records (WGS84, snapped to São Paulo spine edges)"
+    - "World Bank WDI national container port TEU, rail ton-km, and air freight ton-km for BRA, COL, CHL, PER, ARG"
+  estimating_via_proxy:
+    - "Omitted OSM speed limits and lane counts filled by road-class defaults (*_truth=ESTIMATED)"
+    - "WHO/World Bank road traffic mortality rates (`SH.STA.TRAF.P5`) carry ESTIMATED truth tags where civil registration is incomplete"
+    - "Urban link-level traffic volume and crash exposure proxied by road-km until municipal loop/radar counts are openly published"
+  would_love_to_have:
+    - "Stable, machine-readable urban point-geocoded crash CSVs for São Paulo (CET/Infosiga) and Bogotá (SDM SIGAT)"
+    - "Continuous arterial AADT radar/loop volume counts and motorcycle/mototaxi fleet split"
+    - "Public statutory motor insurance pure-premium loss-cost filings by municipality"

@@ -1,5 +1,5 @@
 disk_root: "/"
-disk_floor_gb: 115.0
+disk_floor_gb: 50.0  # was 115; lowered by the owner 2026-12-22. Free space to leave on the disk, not space MargaGrid uses
 local_silo_dir: "${MARGADATA_DIR}"
 local_silo_cap_gb: 25.0
 scratch_cap_gb: 6.0

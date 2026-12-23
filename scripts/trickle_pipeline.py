@@ -12,7 +12,7 @@ Idempotent, resumable, resource-guarded orchestrator:
   3. Recomputing ${MARGADATA_DIR}/analytics/benchmarks.json so owner-only
      Tailnet /margagrid/#insights auto-discovers every new spine & reality dataset.
 
-Strictly enforces Constitution hard limits (>=115 GB disk free, <=25 GB local silo,
+Strictly enforces Constitution hard limits (>=50 GB disk free, <=25 GB local silo,
 zero raw files retained in _scratch/, zero data files inside ~/projects/MargaGrid/).
 """
 

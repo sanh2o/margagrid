@@ -187,7 +187,7 @@ def compile_worldbank_freight_jsons(
     wb_files: dict[str, tuple[Path, str, str]],
     out_dir: Path,
 ) -> dict[str, Any]:
-    """Compile World Bank 8-country port TEU, rail ton-km, and air ton-km benchmarks into ZSTD Parquet."""
+    """Compile World Bank multi-country port TEU, rail ton-km, and air ton-km benchmarks into ZSTD Parquet."""
     out_dir.mkdir(parents=True, exist_ok=True)
     rows: list[dict[str, Any]] = []
     hashes: dict[str, str] = {}
@@ -222,12 +222,13 @@ def compile_worldbank_freight_jsons(
     pq.write_table(pa.Table.from_pylist(rows), tmp_pq, compression="zstd", compression_level=6)
     tmp_pq.replace(out_pq)
 
+    countries = sorted({r["country_iso3"] for r in rows})
     manifest = {
         "dataset_id": "global_worldbank_freight",
-        "country": "GLOBAL_8",
+        "country": f"GLOBAL_{len(countries)}",
         "year": max((r["year"] for r in rows), default=2024),
         "row_count": len(rows),
-        "countries": sorted({r["country_iso3"] for r in rows}),
+        "countries": countries,
         "indicators": sorted({r["indicator_id"] for r in rows}),
         "valid_coord_count": 0,
         "vehicle_row_count": 0,
@@ -237,6 +238,68 @@ def compile_worldbank_freight_jsons(
         "built_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
     }
     (out_dir / "global_worldbank_freight_manifest.json").write_text(
+        json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
+    )
+    return manifest
+
+
+def compile_worldbank_road_safety_json(
+    json_p: Path,
+    out_dir: Path,
+) -> dict[str, Any]:
+    """Compile World Bank / WHO road traffic mortality rate (SH.STA.TRAF.P5) into ZSTD Parquet.
+
+    Tagged `ESTIMATED` per Constitution Art. 2 because WHO Global Health Observatory
+    harmonizes civil registration and modeled estimates across countries with uneven
+    vital-registration completeness.
+    """
+    out_dir.mkdir(parents=True, exist_ok=True)
+    source_sha = sha256_file(json_p)
+    payload = json.loads(json_p.read_text(encoding="utf-8"))
+    entries = payload[1] if isinstance(payload, list) and len(payload) >= 2 and isinstance(payload[1], list) else []
+    rows: list[dict[str, Any]] = []
+    for item in entries:
+        val = item.get("value")
+        yr_s = str(item.get("date") or "")
+        if val is None or not yr_s.isdigit():
+            continue
+        rows.append(
+            {
+                "indicator_id": "SH.STA.TRAF.P5",
+                "indicator_name": (item.get("indicator") or {}).get(
+                    "value", "Mortality caused by road traffic injury (per 100,000 population)"
+                ),
+                "unit": "deaths_per_100k_pop",
+                "country_iso3": str(item.get("countryiso3code") or ""),
+                "country_name": (item.get("country") or {}).get("value", ""),
+                "year": int(yr_s),
+                "mortality_per_100k": round(float(val), 2),
+                "source_agency": "WHO_WORLD_BANK_WDI",
+                "truth_tag": "ESTIMATED",
+            }
+        )
+    rows.sort(key=lambda r: (r["country_iso3"], r["year"]))
+    out_pq = out_dir / "global_worldbank_road_safety.parquet"
+    tmp_pq = out_dir / ".global_worldbank_road_safety.tmp.parquet"
+    pq.write_table(pa.Table.from_pylist(rows), tmp_pq, compression="zstd", compression_level=6)
+    tmp_pq.replace(out_pq)
+
+    countries = sorted({r["country_iso3"] for r in rows})
+    manifest = {
+        "dataset_id": "global_worldbank_road_safety",
+        "country": f"GLOBAL_{len(countries)}",
+        "year": max((r["year"] for r in rows), default=2019),
+        "row_count": len(rows),
+        "countries": countries,
+        "indicators": ["SH.STA.TRAF.P5"],
+        "valid_coord_count": 0,
+        "vehicle_row_count": 0,
+        "geocoding_level": "country_annual_road_safety_benchmark",
+        "truth_tag": "ESTIMATED",
+        "source_sha256": source_sha,
+        "built_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+    }
+    (out_dir / "global_worldbank_road_safety_manifest.json").write_text(
         json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
     )
     return manifest

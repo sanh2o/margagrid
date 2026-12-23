@@ -32,7 +32,39 @@ REGION_GEOGRAPHY = {
     "india_pune": "India",
     "india_kolkata": "India",
     "india_ahmedabad": "India",
-    "singapore": "Singapore",
+    "singapore": "SE Asia",
+    "jakarta": "SE Asia",
+    "bangkok": "SE Asia",
+    "sao_paulo": "South America",
+    "bogota": "South America",
+    "johannesburg": "Africa",
+    "nairobi": "Africa",
+}
+
+COUNTRY_REGION_MAP: dict[str, str] = {
+    "USA": "North America",
+    "CAN": "North America",
+    "GBR": "Western Europe",
+    "FRA": "Western Europe",
+    "DEU": "Western Europe",
+    "ESP": "Western Europe",
+    "IND": "India",
+    "SGP": "SE Asia",
+    "IDN": "SE Asia",
+    "THA": "SE Asia",
+    "VNM": "SE Asia",
+    "MYS": "SE Asia",
+    "PHL": "SE Asia",
+    "BRA": "South America",
+    "COL": "South America",
+    "CHL": "South America",
+    "PER": "South America",
+    "ARG": "South America",
+    "ZAF": "Africa",
+    "KEN": "Africa",
+    "NGA": "Africa",
+    "EGY": "Africa",
+    "MAR": "Africa",
 }
 
 # Verified against NHTSA official vPIC GetAllMakes API + legacy FARS 2019 MAKE code table
@@ -420,6 +452,7 @@ def compute_and_save_benchmarks(
             ("barcelona", ["es_barcelona_2025_crashes.parquet", "es_barcelona_2024_crashes.parquet"], "barcelona"),
             ("paris", ["fr_baac_2024_crashes.parquet", "fr_baac_2023_crashes.parquet"], "paris"),
             ("berlin", ["de_unfallatlas_2024_crashes.parquet", "de_unfallatlas_2023_crashes.parquet"], "berlin"),
+            ("sao_paulo", ["br_prf_2025_crashes.parquet", "br_prf_2024_crashes.parquet"], "sao_paulo"),
         ]
         for city_key, ds_candidates, spine_name in hotspot_specs:
             ds_p = next((crashes_dir / cand for cand in ds_candidates if (crashes_dir / cand).exists()), None)
@@ -926,6 +959,8 @@ def compute_and_save_benchmarks(
 
         global_8_freight: list[dict[str, Any]] = []
         wb_pq = freight_dir / "global_worldbank_freight.parquet"
+        wb_safety_pq = silo_dir / "reality" / "safety" / "global_worldbank_road_safety.parquet"
+        c_map: dict[str, dict[str, Any]] = {}
         if wb_pq.exists():
             wb_rows = con.execute(
                 f"""
@@ -939,9 +974,16 @@ def compute_and_save_benchmarks(
                 ORDER BY country_iso3, indicator_id
                 """
             ).fetchall()
-            c_map: dict[str, dict[str, Any]] = {}
             for iso, cname, ind, yr, val in wb_rows:
-                rec = c_map.setdefault(iso, {"country_iso3": iso, "country_name": cname, "truth_tag": "MEASURED"})
+                rec = c_map.setdefault(
+                    iso,
+                    {
+                        "country_iso3": iso,
+                        "country_name": cname,
+                        "region": COUNTRY_REGION_MAP.get(iso, "Other"),
+                        "truth_tag": "MEASURED",
+                    },
+                )
                 if ind == "IS.SHP.GOOD.TU":
                     rec["port_teu"] = int(round(float(val)))
                     rec["port_teu_year"] = int(yr)
@@ -951,13 +993,64 @@ def compute_and_save_benchmarks(
                 elif ind == "IS.AIR.GOOD.MT.K1":
                     rec["air_m_ton_km"] = round(float(val), 1)
                     rec["air_year"] = int(yr)
-            global_8_freight = sorted(c_map.values(), key=lambda x: x.get("port_teu", 0), reverse=True)
+        if wb_safety_pq.exists():
+            s_rows = con.execute(
+                f"""
+                WITH ranked AS (
+                    SELECT country_iso3, country_name, year, mortality_per_100k,
+                           ROW_NUMBER() OVER (PARTITION BY country_iso3 ORDER BY year DESC) AS rn
+                    FROM '{wb_safety_pq.as_posix()}'
+                )
+                SELECT country_iso3, country_name, year, mortality_per_100k
+                FROM ranked WHERE rn = 1
+                """
+            ).fetchall()
+            for iso, cname, yr, mort in s_rows:
+                rec = c_map.setdefault(
+                    iso,
+                    {
+                        "country_iso3": iso,
+                        "country_name": cname,
+                        "region": COUNTRY_REGION_MAP.get(iso, "Other"),
+                        "truth_tag": "MEASURED",
+                    },
+                )
+                rec["road_mortality_per_100k"] = round(float(mort), 1)
+                rec["road_mortality_year"] = int(yr)
+                rec["road_mortality_truth"] = "ESTIMATED"
+
+        global_8_freight = sorted(
+            c_map.values(),
+            key=lambda x: (x.get("port_teu") or 0, x.get("air_m_ton_km") or 0),
+            reverse=True,
+        )
+
+        # Continental roll-up of World Bank freight + WHO road-safety mortality
+        reg_wb_buckets: dict[str, list[dict[str, Any]]] = {}
+        for rec in global_8_freight:
+            reg_wb_buckets.setdefault(rec.get("region", "Other"), []).append(rec)
+        regional_freight_safety: list[dict[str, Any]] = []
+        for reg_name, items in sorted(reg_wb_buckets.items()):
+            morts = [x["road_mortality_per_100k"] for x in items if x.get("road_mortality_per_100k") is not None]
+            regional_freight_safety.append(
+                {
+                    "region": reg_name,
+                    "countries": len(items),
+                    "total_port_teu": sum(int(x.get("port_teu") or 0) for x in items),
+                    "total_rail_m_ton_km": round(sum(float(x.get("rail_m_ton_km") or 0.0) for x in items), 1),
+                    "total_air_m_ton_km": round(sum(float(x.get("air_m_ton_km") or 0.0) for x in items), 1),
+                    "avg_road_mortality_per_100k": round(sum(morts) / len(morts), 1) if morts else None,
+                    "mortality_truth_tag": "ESTIMATED",
+                }
+            )
 
         multimodal_freight = {
             "multimodal_spines": mm_spines,
             "us_freight_macro_trends": us_freight_macro,
             "na_border_freight_gateways": na_border_gateways,
             "global_8_country_freight": global_8_freight,
+            "global_country_freight_safety": global_8_freight,
+            "regional_freight_safety": regional_freight_safety,
         }
     finally:
         con.close()

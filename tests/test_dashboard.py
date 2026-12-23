@@ -109,13 +109,13 @@ def test_live_dashboard_http_endpoints() -> None:
 
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/overview") as r:
             ov = json.loads(r.read().decode("utf-8"))
-        assert len(ov["spines"]) >= 14
-        assert len(ov["reality"]) >= 17
-        assert len(ov["data_audits"]) >= 7
+        assert len(ov["spines"]) >= 25
+        assert len(ov["reality"]) >= 40
+        assert len(ov["data_audits"]) >= 10
 
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/benchmarks") as r:
             bench = json.loads(r.read().decode("utf-8"))
-        assert len(bench["regional_scarcity"]) == 4
+        assert len(bench["regional_scarcity"]) == 6
         assert len(bench["us_fars_annual"]) == 6
         assert len(bench["us_vehicle_mix_comparison"]) >= 10
         assert len(bench["us_body_type_lethality"]) >= 6
@@ -145,10 +145,11 @@ def test_live_dashboard_http_endpoints() -> None:
         assert len(ov["lenses"]) == 2
         assert len(ov["lenses"]) <= ov["policy"]["max_active_lenses"]
         mm_b = bench.get("multimodal_freight") or {}
-        assert len(mm_b.get("multimodal_spines", [])) >= 7
+        assert len(mm_b.get("multimodal_spines", [])) >= 13
         assert len(mm_b.get("us_freight_macro_trends", [])) >= 5
         assert len(mm_b.get("na_border_freight_gateways", [])) >= 5
-        assert len(mm_b.get("global_8_country_freight", [])) >= 7
+        assert len(mm_b.get("global_8_country_freight", [])) >= 23
+        assert len(mm_b.get("regional_freight_safety", [])) == 6
 
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/lens/urban_av_sim_v2") as r:
             av = json.loads(r.read().decode("utf-8"))

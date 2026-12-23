@@ -51,6 +51,7 @@
     if (window.MargaGridSimulator) {
       window.MargaGridSimulator.setVisible(tabName === "simulator");
     }
+    document.dispatchEvent(new CustomEvent("margagrid:tab", { detail: tabName }));
   }
 
   function scoreBadge(val) {
@@ -696,7 +697,8 @@
     const mmSpines = mm.multimodal_spines || [];
     const mmMacro = mm.us_freight_macro_trends || [];
     const mmBorders = mm.na_border_freight_gateways || [];
-    const mmWorld = mm.global_8_country_freight || [];
+    const mmWorld = mm.global_country_freight_safety || mm.global_8_country_freight || [];
+    const mmReg = mm.regional_freight_safety || [];
     const mmEl = document.getElementById("bench-multimodal");
     if (mmEl) {
       mmEl.innerHTML = mmSpines.length ? `
@@ -739,19 +741,40 @@
             </tbody>
           </table>
         </div>
+        ${mmReg.length ? `
+          <h4 style="margin-top:14px;">6-Region Freight Throughput &amp; WHO Road Traffic Mortality Roll-Up (World Bank WDI)</h4>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Region</th><th>Countries</th><th>Total Port TEU (MEASURED)</th><th>Total Rail (M ton-km)</th><th>Total Air (M ton-km)</th><th>Avg Road Mortality / 100k <span class="pill pill-amber">ESTIMATED</span></th></tr></thead>
+              <tbody>
+                ${mmReg.map((r) => `
+                  <tr>
+                    <td><strong>${esc(r.region)}</strong></td>
+                    <td class="mono">${fmtNum(r.countries)}</td>
+                    <td class="mono">${fmtNum(r.total_port_teu)}</td>
+                    <td class="mono">${fmtNum(r.total_rail_m_ton_km)}</td>
+                    <td class="mono">${fmtNum(r.total_air_m_ton_km)}</td>
+                    <td class="mono"><strong>${r.avg_road_mortality_per_100k != null ? r.avg_road_mortality_per_100k : "—"}</strong></td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        ` : ""}
         <div class="split-2" style="margin-top:14px;">
           <div>
-            <h4>Global 8-Country Freight Throughput (World Bank WDI)</h4>
+            <h4>Global ${mmWorld.length}-Country Freight &amp; Road-Safety Benchmark (World Bank WDI / WHO)</h4>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Country</th><th>Port Container TEU</th><th>Rail (M ton-km)</th><th>Air (M ton-km)</th></tr></thead>
+                <thead><tr><th>Country (Region)</th><th>Port TEU</th><th>Rail (M tkm)</th><th>Air (M tkm)</th><th>Road Mort./100k (EST)</th></tr></thead>
                 <tbody>
                   ${mmWorld.map((w) => `
                     <tr>
-                      <td><strong>${esc(w.country_name)}</strong> <span class="mono muted">(${esc(w.country_iso3)})</span></td>
+                      <td><strong>${esc(w.country_name)}</strong> <span class="mono muted">(${esc(w.country_iso3)} · ${esc(w.region || "")})</span></td>
                       <td class="mono">${w.port_teu != null ? fmtNum(w.port_teu) : "—"}</td>
                       <td class="mono">${w.rail_m_ton_km != null ? fmtNum(w.rail_m_ton_km) : "—"}</td>
                       <td class="mono">${w.air_m_ton_km != null ? fmtNum(w.air_m_ton_km) : "—"}</td>
+                      <td class="mono">${w.road_mortality_per_100k != null ? w.road_mortality_per_100k : "—"}</td>
                     </tr>
                   `).join("")}
                 </tbody>
@@ -1420,11 +1443,61 @@
     }
   }
 
+  let paperLoaded = false;
+  async function loadPaperStudy() {
+    if (paperLoaded) return;
+    const root = document.getElementById("paper-study-root");
+    if (!root) return;
+    try {
+      const res = await fetch("./static/paper/study_results.json");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const d = await res.json();
+      const lon = d.exp1_spatial_exposure.london;
+      const nyc = d.exp1_spatial_exposure.nyc;
+      const f2 = d.exp2_fremtpl2_actuarial;
+      const e3 = d.exp3_trends_ras4001;
+      const e4 = d.exp4_inflation_attribution;
+      const gap = e4.cumulative_gap_since_2019_12;
+      root.innerHTML = `
+        <article class="card">
+          <h3>1-Minute Short-Equivalent Takeaway</h3>
+          <p>Raw urban crash counts misrank <strong>${((1 - lon.top10pct_jaccard_raw_vs_rate) * 100).toFixed(1)}%</strong> of London top-decile hotspots (Jaccard ${lon.top10pct_jaccard_raw_vs_rate.toFixed(3)}) and <strong>${((1 - nyc.top10pct_jaccard_raw_vs_rate) * 100).toFixed(1)}%</strong> of NYC hotspots (Jaccard ${nyc.top10pct_jaccard_raw_vs_rate.toFixed(3)}) vs. measured traffic exposure. Meanwhile, 2021–2024 physical collisions stayed flat-to-down (US FARS ${e3.physical_changes.fars_fatalities_2021_2024_pct.toFixed(1)}%, UK ${e3.physical_changes.uk_collisions_2021_2024_pct.toFixed(1)}%) while UK Motor Insurance CPI jumped <strong>+${gap.uk_motor_ins_cpi_pct.toFixed(1)}%</strong> and US Private Auto PPI rose <strong>+${gap.us_private_auto_ppi_pct.toFixed(1)}%</strong> since 2019-12, lagging vehicle-maintenance YoY by <strong>${e4.best_lag_us_priv_ppi.lag_months} months</strong>.</p>
+          <div class="paper-actions">
+            <a class="paper-btn" href="./static/paper/urban_crash_exposure_insurance_inflation.pdf" target="_blank" rel="noopener">Open Manuscript PDF</a>
+            <a class="paper-btn secondary" href="./static/paper/urban_crash_exposure_insurance_inflation.pdf" download>Download PDF</a>
+            <a class="paper-btn secondary" href="./static/paper/study_results.json" download>Download study_results.json</a>
+          </div>
+        </article>
+        <div class="kpi-grid">
+          <div class="kpi"><span class="k">London J10% Overlap</span><span class="v">${lon.top10pct_jaccard_raw_vs_rate.toFixed(3)}</span><span class="s">ρ=${lon.spearman_raw_vs_rate.toFixed(3)} · ΔAIC=${fmtNum(Math.round(lon.delta_aic_pois_minus_nb2))}</span></div>
+          <div class="kpi"><span class="k">NYC J10% Overlap</span><span class="v">${nyc.top10pct_jaccard_raw_vs_rate.toFixed(3)}</span><span class="s">ρ=${nyc.spearman_raw_vs_rate.toFixed(3)} · n=${nyc.n_h3_matched} H3</span></div>
+          <div class="kpi"><span class="k">freMTPL2 Top-10% Loss</span><span class="v">${f2.portfolio.top_shares_eur_pct["10%"].toFixed(1)}%</span><span class="s">Gini ${f2.portfolio.sev_gini.toFixed(3)} · €${f2.portfolio.total_claims_eur_m.toFixed(2)}M</span></div>
+          <div class="kpi"><span class="k">US FARS 2021–24</span><span class="v">${e3.physical_changes.fars_fatalities_2021_2024_pct.toFixed(1)}%</span><span class="s">CRSS +${e3.physical_changes.crss_weighted_crashes_2021_2024_pct.toFixed(1)}% · UK ${e3.physical_changes.uk_collisions_2021_2024_pct.toFixed(1)}%</span></div>
+          <div class="kpi"><span class="k">UK Motor Ins. CPI</span><span class="v">+${gap.uk_motor_ins_cpi_pct.toFixed(1)}%</span><span class="s">since 2019-12 · US +${gap.us_private_auto_ppi_pct.toFixed(1)}%</span></div>
+          <div class="kpi"><span class="k">Repair → Ins. Lag</span><span class="v">${e4.best_lag_us_priv_ppi.lag_months} mo</span><span class="s">r=${e4.best_lag_us_priv_ppi.corr_us_priv_ppi.toFixed(2)} US · ${e4.best_lag_uk_motor_cpi.corr_uk_motor_cpi.toFixed(2)} UK</span></div>
+        </div>
+        <article class="card">
+          <h3>Publication Figures (Vector PDF in Manuscript · 300 dpi PNG Below)</h3>
+          <div class="paper-fig-grid">
+            <figure class="paper-fig"><img src="./static/paper/fig1_exposure_reranking.png" alt="Figure 1: Exposure reranking and NB2 IRRs" loading="lazy"><figcaption><strong>Figure 1.</strong> London raw crashes vs. measured VKT rate and NB2-GLM road-geometry multipliers.</figcaption></figure>
+            <figure class="paper-fig"><img src="./static/paper/fig2_fremtpl2_actuarial.png" alt="Figure 2: freMTPL2 actuarial decomposition" loading="lazy"><figcaption><strong>Figure 2.</strong> French MTPL frequency gradient (Area A–F) vs. severity Lorenz concentration and GLM lift.</figcaption></figure>
+            <figure class="paper-fig"><img src="./static/paper/fig3_crash_trends_ras4001.png" alt="Figure 3: Physical crash trends and RAS4001" loading="lazy"><figcaption><strong>Figure 3.</strong> US FARS/CRSS &amp; UK STATS19 physical crash trends alongside UK RAS4001 cost shares.</figcaption></figure>
+            <figure class="paper-fig"><img src="./static/paper/fig4_inflation_attribution.png" alt="Figure 4: Inflation attribution" loading="lazy"><figcaption><strong>Figure 4.</strong> Rebased US/UK motor-insurance &amp; repair CPI/PPI trajectories and lead–lag pass-through.</figcaption></figure>
+          </div>
+        </article>
+      `;
+      paperLoaded = true;
+    } catch (err) {
+      root.innerHTML = `<article class="card"><p class="muted">Failed to load study results: ${esc(err.message)}</p></article>`;
+    }
+  }
+
   document.querySelectorAll(".tab").forEach((btn) => {
     btn.addEventListener("click", () => {
       const t = btn.dataset.tab;
       history.replaceState(null, "", `#${t}`);
       activateTab(t);
+      if (t === "paper") loadPaperStudy();
     });
   });
 
@@ -1432,5 +1505,6 @@
 
   const initialTab = (location.hash || "#overview").replace("#", "");
   activateTab(initialTab);
+  if (initialTab === "paper") loadPaperStudy();
   refresh(false);
 })();

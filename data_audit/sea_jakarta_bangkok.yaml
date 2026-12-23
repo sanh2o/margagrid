@@ -1,0 +1,29 @@
+region_id: sea_jakarta_bangkok
+name: "SE Asia — Jakarta & Bangkok (Joining Singapore)"
+geography: "SE Asia"
+status: "G5_global_tier1"
+dimensions:
+  osm_completeness: available_coarse
+  traffic_counts: missing
+  speed_truth: proxy_only
+  crash_geocoding: missing
+  vehicle_mix: proxy_only
+  transit_gtfs: available_coarse
+  dem_buildings: available_high_res
+  insurance_tariff_transparency: proxy_only
+notes:
+  - "Layer-0 OSM road & multimodal spines compiled for Greater Jakarta (Geofabrik Indonesia Java metro bbox) and Bangkok (BBBike extract), joining Singapore to form a 3-city SE Asia benchmark."
+  - "Severe Data-Scarcity Tax on urban crash geocoding & link-level traffic counts: unlike Singapore/UK/US, neither Jakarta nor Bangkok publishes an open, bulk-downloadable, point-geocoded municipal crash CSV or arterial AADT loop-counter ledger."
+  - "OSM tag completeness (explicit `maxspeed`, `lanes`, `lit`, `turn:lanes`, and mapped signals/crossings) is quantified empirically alongside Singapore to expose intra-regional epistemic variance."
+  - "National freight & WHO/World Bank road-safety mortality benchmarks (`SGP`, `IDN`, `THA`, `VNM`, `MYS`, `PHL`) ingested via World Bank WDI (`IS.SHP.GOOD.TU`, `IS.RRS.GOOD.MT.K6`, `IS.AIR.GOOD.MT.K1`, `SH.STA.TRAF.P5`)."
+epistemic_triad:
+  have_measured:
+    - "OSM road topology, highway hierarchy, mapped traffic signals, and multimodal rail/port/air hubs for Jakarta, Bangkok, and Singapore"
+    - "World Bank WDI maritime container TEU, rail freight ton-km, and air freight ton-km across SGP, IDN, THA, VNM, MYS, PHL"
+  estimating_via_proxy:
+    - "Most Jakarta & Bangkok speed limits, lane widths, and 2-wheeler/mixed-traffic capacity splits (*_truth=ESTIMATED)"
+    - "WHO/World Bank national road-traffic mortality (`SH.STA.TRAF.P5`) tagged ESTIMATED pending point-level police crash feeds"
+  would_love_to_have:
+    - "Open, point-geocoded police/hospital crash records with 2-wheeler vs. car/truck involvement (ThaiRSC/Korlantas open microdata)"
+    - "Continuous arterial traffic counts & floating-car speed benchmarks across tollways and surface arterials"
+    - "Harmonized GTFS feeds covering BRT (TransJakarta), commuter rail, BTS/MRT, and informal paratransit corridors"

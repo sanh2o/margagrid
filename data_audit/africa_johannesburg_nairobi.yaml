@@ -1,0 +1,29 @@
+region_id: africa_johannesburg_nairobi
+name: "Africa — Johannesburg & Nairobi"
+geography: "Africa"
+status: "G5_global_tier1"
+dimensions:
+  osm_completeness: available_coarse
+  traffic_counts: missing
+  speed_truth: proxy_only
+  crash_geocoding: restricted
+  vehicle_mix: missing
+  transit_gtfs: available_coarse
+  dem_buildings: available_high_res
+  insurance_tariff_transparency: missing
+notes:
+  - "Layer-0 OSM road & multimodal spines compiled for Johannesburg (BBBike extract) and Nairobi (Geofabrik Kenya metro bbox)."
+  - "Open crash probe results (honestly documented per Data-Scarcity Tax): Johannesburg and Nairobi have no bulk-downloadable open point-geocoded crash CSVs; South Africa's Cape Town Open Data Portal (`odp-cctegis`) serves `Crash_data.csv` (HTTP 200) but with street-name text only (`ROADDESCRIPTION`/`NODEDESCRIPTION`, zero lat/lon coordinates) and is therefore NOT ingested as a geocoded Layer-1 crash table."
+  - "National RTMC (South Africa) and NTSA (Kenya) publish periodic aggregate PDF bulletins rather than open machine-readable point feeds."
+  - "National freight & WHO/World Bank road-safety mortality benchmarks (`ZAF`, `KEN`, `NGA`, `EGY`, `MAR`) ingested via World Bank WDI (`IS.SHP.GOOD.TU`, `IS.RRS.GOOD.MT.K6`, `IS.AIR.GOOD.MT.K1`, `SH.STA.TRAF.P5`)."
+epistemic_triad:
+  have_measured:
+    - "OSM road networks, mapped controls/signals, and multimodal rail/port/air hubs for Johannesburg and Nairobi"
+    - "World Bank WDI maritime port TEU, rail ton-km, and air freight ton-km across ZAF, KEN, NGA, EGY, MAR"
+  estimating_via_proxy:
+    - "Omitted urban speed limits, lane counts, and informal minibus/matatu/taxi fleet shares (*_truth=ESTIMATED)"
+    - "WHO/World Bank national road-traffic mortality (`SH.STA.TRAF.P5`) tagged ESTIMATED as the cross-country road-safety baseline"
+  would_love_to_have:
+    - "Open point-geocoded crash microdata for Gauteng/Johannesburg (RTMC/JMPD) and Nairobi (NTSA) with pedestrian/VRU flags"
+    - "Continuous arterial AADT counts and minibus-taxi/matatu corridor flow observations"
+    - "Open statutory motor third-party insurance tariff/loss-ratio schedules (RAF / IRA Kenya)"

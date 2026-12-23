@@ -1,6 +1,6 @@
 region_id: singapore
 name: "Singapore — City-State Benchmark"
-geography: "Asia-Pacific"
+geography: "SE Asia"
 status: "G0_baseline"
 dimensions:
   osm_completeness: available_high_res

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """MargaGrid Gate G5 Pipeline — Multimodal Spine (Rail/Port/Air/Logistics) & Freight Reality Ledger.
 
-Enforces Constitution Art. 7 (disk floor >=115 GB, silo <=25 GB, scratch <=6 GB)
+Enforces Constitution Art. 7 (disk floor >=50 GB, silo <=25 GB, scratch <=6 GB)
 and Art. 8 (Drive-first, zero re-scrape of cached PBFs, SHA-256 lock, immediate scratch purge):
 
   1. Layer-0 Multimodal Spines (`${MARGADATA_DIR}/multimodal/<region_id>/`):

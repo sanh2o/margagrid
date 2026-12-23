@@ -636,6 +636,25 @@ def query_lens_detail(main_dir: Path, silo_dir: Path, lens_id: str) -> dict[str,
     return {"manifest": manifest, "results": results}
 
 
+# Allowlist for /film/singapore/<name>; everything else under the silo stays unreachable.
+FILM_FILES: dict[str, str] = {
+    "city.bin.gz": "application/octet-stream",
+    "facts.json": "application/json; charset=utf-8",
+    "sat.json": "application/json; charset=utf-8",
+    "film.timing.json": "application/json; charset=utf-8",
+    "short.timing.json": "application/json; charset=utf-8",
+    "earth.jpg": "image/jpeg",
+    "region.jpg": "image/jpeg",
+    "sat.jpg": "image/jpeg",
+    "sat_hi.jpg": "image/jpeg",
+    "landuse.png": "image/png",
+    "film.mp3": "audio/mpeg",
+    "short.mp3": "audio/mpeg",
+    "short.mp4": "video/mp4",
+    "short_cover.jpg": "image/jpeg",
+}
+
+
 class DashboardApp:
     """Thread-safe cached state wrapper around MargaGrid auto-discovery."""
 
@@ -745,6 +764,17 @@ def make_handler(app: DashboardApp) -> type[BaseHTTPRequestHandler]:
                     self._send_json(HTTPStatus.NOT_FOUND, {"error": str(exc)}, head_only=head_only)
                     return
                 self._send_json(HTTPStatus.OK, data, head_only=head_only)
+                return
+
+            if path.startswith("/film/singapore/"):
+                # Scene pack of the "Peeling Singapore" film: derived data lives in the silo, never in the repo (Art. 8).
+                name = path.removeprefix("/film/singapore/")
+                ctype = FILM_FILES.get(name)
+                target = app.policy.local_silo_dir / "lenses" / "urban_av_sim_v2" / "film_singapore" / name
+                if ctype is None or not target.is_file():
+                    self._send_json(HTTPStatus.NOT_FOUND, {"error": "Film asset not found"}, head_only=head_only)
+                    return
+                self._send_bytes(HTTPStatus.OK, target.read_bytes(), ctype, head_only=head_only)
                 return
 
             if path in ("/", "/index.html"):

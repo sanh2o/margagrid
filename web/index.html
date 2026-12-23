@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>MargaGrid — Geospatial Spine &amp; Empirical Reality Observatory</title>
   <link rel="stylesheet" href="./static/styles.css" />
+  <link rel="stylesheet" href="./static/film/film.css">
 </head>
 <body>
   <header class="masthead">
@@ -12,7 +13,7 @@
       <div class="brand">
         <span class="kicker">OWNER TAILNET OBSERVATORY · MĀRGA + GRID</span>
         <h1>MargaGrid Observatory</h1>
-        <p class="subtitle">Continental open logistics geospatial baseline &amp; empirical mobility reality ledger · self-expanding manifest discovery</p>
+        <p class="subtitle">Global open logistics geospatial baseline &amp; empirical mobility reality ledger (NA · Europe · India · SE Asia · South America · Africa) · self-expanding manifest discovery</p>
       </div>
       <div class="masthead-actions">
         <span id="gate-pill" class="pill pill-sage">Gate —</span>
@@ -22,6 +23,7 @@
     </div>
     <nav class="tab-bar" aria-label="Observatory Sections">
       <button class="tab active" data-tab="overview" type="button">Overview &amp; Guardrails</button>
+      <button class="tab" data-tab="film" type="button">Peeling Singapore</button>
       <button class="tab" data-tab="spines" type="button">Layer 0 · Spines</button>
       <button class="tab" data-tab="reality" type="button">Layer 1 · Reality &amp; Joins</button>
       <button class="tab" data-tab="audit" type="button">Data-Scarcity Matrix</button>
@@ -29,6 +31,7 @@
       <button class="tab" data-tab="governance" type="button">Constitution, Sources &amp; Backlog</button>
       <button class="tab" data-tab="lenses" type="button">Layer 2/3 · Metros &amp; Lenses</button>
       <button class="tab" data-tab="simulator" type="button">&#9654; Playable Simulator</button>
+      <button class="tab" data-tab="paper" type="button">Paper &amp; Study</button>
     </nav>
   </header>
 
@@ -54,8 +57,28 @@
       </div>
       <article class="card">
         <h3>Read-Only External Symlinks</h3>
-        <div id="links-body"></div>
+        <div id="links-body" class="table-wrap"></div>
       </article>
+    </section>
+
+    <section id="tab-film" class="panel">
+      <div id="film-stage" class="pf-shell"><p class="film-wait">Opening the film.</p></div>
+      <div class="film-below">
+        <div>
+          <h2>One real city, one layer at a time</h2>
+          <p>Singapore publishes more of its street layout than almost any other city: every traffic sign, signal head, painted line and kerb. The film flies in from orbit, peels the photograph away and shows the numbers underneath. Then it changes the driver. Press <b>Take the controls</b> at any moment to change the rules yourself.</p>
+          <p>Each number carries a label. <b>Measured</b> means an official count or survey. <b>Estimated</b> means we derived it from measured numbers. <b>Assumed</b> means a scenario or a simulation: every capacity gain in the film is one of these.</p>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Layer</th><th>Number in the film</th><th>Label</th><th>Source</th></tr></thead>
+            <tbody id="film-numbers"></tbody>
+          </table></div>
+          <p class="film-credit">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>, LTA, URA, HDB and SingStat (Singapore Open Data Licence). Contains modified Copernicus Sentinel data 2021 to 2026. Globe: NASA Blue Marble. Voice: Kokoro, synthetic. Building heights are estimated where OpenStreetMap has none. The 500 hectares is an upper bound.</p>
+        </div>
+        <figure class="film-short">
+          <button id="film-short-btn" type="button" aria-label="Play the 46-second vertical version"><img src="./film/singapore/short_cover.jpg" alt="Vertical version: a road junction seen from above in the model city" loading="lazy" width="270" height="480"><span>Play the Short, 46 s</span></button>
+          <figcaption>Vertical version, 9:16. Not published anywhere. <a id="film-short-dl" href="./film/singapore/short.mp4" download="peeling-singapore-short.mp4">Download the MP4</a></figcaption>
+        </figure>
+      </div>
     </section>
 
     <section id="tab-spines" class="panel">
@@ -78,7 +101,7 @@
       <article id="reality-inspector" class="card inspector hidden"></article>
       <article class="card">
         <h3>Auto-Discovered Spine × Reality H3-r8 Overlap Matrix</h3>
-        <div id="overlap-matrix"></div>
+        <div id="overlap-matrix" class="table-wrap"></div>
       </article>
     </section>
 
@@ -113,11 +136,11 @@
         <div id="bench-scarcity-tax" class="table-wrap"></div>
       </article>
       <article class="card">
-        <h3>Gate G2 Edge &amp; Traffic-Signal Snapping QC (Greater London &amp; New York City)</h3>
+        <h3>Edge &amp; Traffic-Signal Snapping QC (Multi-Continent Verified Geocoded Feeds)</h3>
         <div id="bench-snapped" class="split-2"></div>
       </article>
       <article class="card">
-        <h3>Regional Data-Scarcity Tax (OSM Completeness &amp; Control Density by Continent)</h3>
+        <h3>Regional Data-Scarcity Tax (OSM Completeness &amp; Control Density Across 6 Regions)</h3>
         <div id="bench-regional" class="table-wrap"></div>
       </article>
       <div class="split-2">
@@ -159,11 +182,11 @@
         <div id="bench-nyc-risk" class="table-wrap"></div>
       </article>
       <article class="card">
-        <h3>Gate G5 · Multimodal Rail/Port/Air Spines, Intermodal Gateways &amp; Freight Flows</h3>
+        <h3>Gate G5 · Global Multimodal Rail/Port/Air Spines, Freight Flows &amp; Road-Safety Mortality</h3>
         <div id="bench-multimodal"></div>
       </article>
       <article class="card">
-        <h3>Municipal Injury Hotspots Across 7 Cities (ESTIMATED Road-km Proxy Where Volume Absent)</h3>
+        <h3>Municipal &amp; Corridor Injury Hotspots (ESTIMATED Road-km Proxy Where Volume Absent)</h3>
         <div id="bench-municipal" class="split-2"></div>
       </article>
     </section>
@@ -213,6 +236,17 @@
         <article class="card"><p class="muted">Loading calibrated 3-city simulator data…</p></article>
       </div>
     </section>
+
+    <section id="tab-paper" class="panel">
+      <div class="editorial-head">
+        <span class="kicker">PUBLISHABLE RESEARCH MANUSCRIPT · DECEMBER 2026</span>
+        <h2>Road-Network Geometry, Measured Traffic Exposure, and the Transatlantic Auto-Insurance Inflation Gap</h2>
+        <p>End-to-end reproducible study joining London &amp; NYC measured-VKT spatial GLMs, 678,013 French <code>freMTPL2</code> policy-years, US FARS/CRSS &amp; UK STATS19 trends, UK DfT <code>RAS4001</code> cost elements, and 2,536 monthly US/UK CPI/PPI observations.</p>
+      </div>
+      <div id="paper-study-root">
+        <article class="card"><p class="muted">Loading study results…</p></article>
+      </div>
+    </section>
   </main>
 
   <footer class="footer">
@@ -222,5 +256,6 @@
 
   <script src="./static/simulator.js"></script>
   <script src="./static/app.js"></script>
+  <script type="module" src="./static/film/tab.js"></script>
 </body>
 </html>

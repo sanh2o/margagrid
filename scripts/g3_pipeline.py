@@ -2,7 +2,7 @@
 """MargaGrid Gate G3 Pipeline — Canonical Metro Packs + WIP-Capped 2 Intelligence Lenses.
 
 Enforces Constitution Art. 1, 2, 5 (MAX_ACTIVE_LENSES=2, MAX_ACTIVE_REGIONS=3), 7, and 9:
-  1. Preflight disk floor (>=115 GB), local silo cap (<=25 GB), scratch cap (<=6 GB).
+  1. Preflight disk floor (>=50 GB), local silo cap (<=25 GB), scratch cap (<=6 GB).
   2. Compiles canonical Layer-0/1 Metro Packs for greater_london, new_york, singapore.
   3. Executes Intelligence Lens #1: urban_av_sim_v2 (168 deterministic 3-city traffic, 90% AV & EV TCO scenarios).
   4. Executes Intelligence Lens #2: actuarial_gap_lab (Poisson IRLS GLM + 90% conformal UQ +

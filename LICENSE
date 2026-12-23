@@ -24,5 +24,6 @@ SOFTWARE.
 Upstream open datasets referenced or compiled by this pipeline retain their
 respective open licenses (including OpenStreetMap ODbL 1.0, UK Open Government
 Licence v3.0, US Public Domain / NHTSA / BLS, Open Data BCN CC-BY 4.0, France
-Licence Ouverte v2.0, Datenlizenz Deutschland Namensnennung 2.0, and OpenML
-freMTPL2 CC0). No upstream raw data files are redistributed in this repository.
+Licence Ouverte v2.0, Datenlizenz Deutschland Namensnennung 2.0, OpenML
+freMTPL2 CC0, Brazil PRF Dados Abertos, World Bank CC-BY 4.0, and WHO GHO).
+No upstream raw data files are redistributed in this repository.

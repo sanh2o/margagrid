@@ -132,12 +132,13 @@ def test_live_compiled_spines_and_crashes() -> None:
     ).fetchone()[0]
     assert sf_join_cnt >= 5
 
-    # Overnight + Gate G-C multi-continent spine + multi-year crash + UK DfT AADF exposure + benchmarks verification
+    # Overnight + Gate G-C + Global Tier-1 multi-continent spines (25 spines across 6 regions)
     expected_spines = {
         "singapore", "san_francisco", "greater_london",
         "india_mumbai", "india_bengaluru", "india_delhi_ncr", "india_nh_backbone",
         "india_chennai", "india_hyderabad", "india_pune", "india_kolkata", "india_ahmedabad",
         "new_york", "chicago", "toronto", "vancouver", "barcelona", "paris", "berlin",
+        "sao_paulo", "bogota", "jakarta", "bangkok", "johannesburg", "nairobi",
     }
     present_spines = {p.parent.name for p in (silo / "spine").glob("*/manifest.json")}
     assert expected_spines.issubset(present_spines)
@@ -157,6 +158,8 @@ def test_live_compiled_spines_and_crashes() -> None:
     assert (crashes_dir / "es_barcelona_2025_crashes.parquet").exists()
     assert (crashes_dir / "fr_baac_2024_crashes.parquet").exists()
     assert (crashes_dir / "de_unfallatlas_2024_crashes.parquet").exists()
+    assert (crashes_dir / "br_prf_2024_crashes.parquet").exists()
+    assert (crashes_dir / "br_prf_2025_crashes.parquet").exists()
 
     aadf_pq = silo / "reality" / "exposure" / "uk_dft_aadf_exposure.parquet"
     nyc_exp_pq = silo / "reality" / "exposure" / "us_nyc_dot_traffic_exposure.parquet"
@@ -180,9 +183,12 @@ def test_live_compiled_spines_and_crashes() -> None:
     assert (ins_dir / "uk_dft_ras4001_valuation.parquet").exists()
     assert (ins_dir / "macro_insurance_inflation.parquet").exists()
 
-    # Gate G5 multimodal rail/port/air spines & open freight reality ledger
+    # Gate G5 + Global Tier-1 multimodal rail/port/air spines & open freight/safety reality ledger
     mm_dir = silo / "multimodal"
-    for gw in ("india_national", "singapore", "greater_london", "new_york", "chicago", "toronto", "vancouver"):
+    for gw in (
+        "india_national", "singapore", "greater_london", "new_york", "chicago", "toronto", "vancouver",
+        "sao_paulo", "bogota", "jakarta", "bangkok", "johannesburg", "nairobi",
+    ):
         assert (mm_dir / gw / "rail_edges.parquet").exists(), f"Missing multimodal rail for {gw}"
         assert (mm_dir / gw / "hubs.parquet").exists(), f"Missing multimodal hubs for {gw}"
         assert (mm_dir / gw / "manifest.json").exists(), f"Missing multimodal manifest for {gw}"
@@ -190,11 +196,15 @@ def test_live_compiled_spines_and_crashes() -> None:
     assert (fr_dir / "us_bts_fred_freight_indices.parquet").exists()
     assert (fr_dir / "us_bts_border_freight.parquet").exists()
     assert (fr_dir / "global_worldbank_freight.parquet").exists()
+    assert (silo / "reality" / "safety" / "global_worldbank_road_safety.parquet").exists()
 
     bench_p = silo / "analytics" / "benchmarks.json"
     assert bench_p.exists()
     bench = json.loads(bench_p.read_text(encoding="utf-8"))
-    assert len(bench["regional_scarcity"]) == 4
+    assert len(bench["regional_scarcity"]) == 6
+    assert {r["geography"] for r in bench["regional_scarcity"]} == {
+        "North America", "Western Europe", "India", "SE Asia", "South America", "Africa",
+    }
     assert len(bench["us_fars_annual"]) == 6
     assert len(bench["us_vehicle_mix_comparison"]) >= 10
     assert len(bench["us_body_type_lethality"]) >= 6
